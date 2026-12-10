@@ -279,6 +279,11 @@
   .receive-empty{text-align:center;padding:34px 20px;color:var(--muted);line-height:1.7}
   .receive-empty svg{width:44px;height:44px;color:var(--pink);margin-bottom:8px}
   .receive-empty p{margin:0}
+  .paste-toggle{width:100%;margin-top:14px}
+  #paste-panel{margin-top:14px}
+  .paste-row{display:flex;gap:8px}
+  .paste-row input{flex:1;min-width:0}
+  .paste-row .btn{flex:none;white-space:nowrap}
   .mission-actions{margin-top:16px;display:grid;gap:10px}
   .mission-actions .btn{width:100%}
   .accepted-banner{
@@ -415,18 +420,18 @@
   <section id="view-receive" class="hidden">
     <div class="layout">
       <div>
-        <div class="panel">
+        <div class="panel receive-empty" id="receive-empty">
+          <span class="ic" data-icon="map-pin"></span>
+          <p>未有任務住。</p>
+        </div>
+        <button class="btn btn-ghost paste-toggle" id="show-paste" type="button" aria-expanded="false" aria-controls="paste-panel"><span class="ic" data-icon="copy"></span><span id="show-paste-label">貼上任務代碼</span></button>
+        <div class="panel hidden" id="paste-panel">
           <h2 class="step"><span class="no">OPEN</span>貼上任務代碼</h2>
-          <label class="f" for="paste-code">有人 send 咗任務代碼畀你？貼喺度</label>
-          <textarea id="paste-code" rows="3" placeholder="喺度貼上成段任務代碼"></textarea>
-          <div class="btn-stack">
+          <div class="paste-row">
+            <input type="text" id="paste-code" placeholder="喺度貼上任務代碼" autocomplete="off" aria-label="任務代碼">
             <button class="btn btn-pink" id="open-mission" type="button"><span class="ic" data-icon="target"></span>開啟任務</button>
           </div>
           <p class="status-line" id="paste-status" role="status"></p>
-        </div>
-        <div class="panel receive-empty" id="receive-empty">
-          <span class="ic" data-icon="map-pin"></span>
-          <p>未有任務住。<br>貼上代碼，任務卡就會出現喺度。</p>
         </div>
       </div>
       <div class="preview-col hidden" id="receive-col">
@@ -1191,6 +1196,7 @@
       distanceText = "";
       $("paste-status").textContent = "";
       renderReceive();
+      setPastePanel(false);
       return true;
     }catch(e){
       $("paste-status").style.color = "var(--pink)";
@@ -1261,6 +1267,18 @@
   });
   $("open-mission").addEventListener("click", function(){
     openMission($("paste-code").value);
+  });
+  /* 貼上代碼嗰格預設收起，撳掣先打開；開到任務就自動收返埋。 */
+  function setPastePanel(open){
+    var panel = $("paste-panel");
+    var btn = $("show-paste");
+    panel.classList.toggle("hidden", !open);
+    btn.setAttribute("aria-expanded", open ? "true" : "false");
+    $("show-paste-label").textContent = open ? "收起" : "貼上任務代碼";
+    if (open) $("paste-code").focus();
+  }
+  $("show-paste").addEventListener("click", function(){
+    setPastePanel($("paste-panel").classList.contains("hidden"));
   });
 
   /* All 18 districts, grouped, plus outlying-island spots. Each chip flies
