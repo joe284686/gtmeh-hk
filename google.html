@@ -1,0 +1,1451 @@
+<!doctype html>
+<html lang="zh-Hant-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="assets/gtmeh-hk-logo.png">
+<link rel="apple-touch-icon" href="assets/gtmeh-hk-logo.png">
+<title>GT乜 HK — 派個任務畀佢（Google Maps 試用版）</title>
+<meta name="description" content="模仿 GTA 6 任務系統嘅香港版小遊戲，兩餸Joe寫嘅。揀任務、地圖落 pin、獎勵心心，派家務任務畀另一半。唔使開戶，唔使下載。">
+<meta property="og:title" content="GT乜 HK — 派個任務畀佢">
+<meta property="og:description" content="家務變任務：買餸、攞外賣、買奶茶，獎勵三粒心。廣東話介面，撳入去就玩得。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://gtmeh-hk.vercel.app/google.html">
+<meta property="og:locale" content="zh_HK">
+<meta property="og:image" content="https://gtmeh-hk.vercel.app/assets/gtmeh-hk-logo.png">
+<meta property="og:image:width" content="1600">
+<meta property="og:image:height" content="1600">
+<meta property="og:image:alt" content="GT乜 HK logo">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="GT乜 HK — 派個任務畀佢">
+<meta name="twitter:description" content="家務變任務：買餸、攞外賣、買奶茶，獎勵三粒心。廣東話介面，撳入去就玩得。">
+<meta name="twitter:image" content="https://gtmeh-hk.vercel.app/assets/gtmeh-hk-logo.png">
+<style>
+  :root{
+    --bg:#0a0e1a; --bg2:#0e1424; --panel:#141c30; --panel2:#1a2440;
+    --ink:#f2f5ff; --muted:#9aa7c7; --line:#263355;
+    --pink:#ff4d8d; --pink-soft:#ff8fb8; --yellow:#ffd23f; --cyan:#38e1ff; --green:#3ddc97;
+    --card:#101828; --radius:18px;
+    --shadow:0 18px 44px rgba(0,0,0,.45);
+  }
+  @media (prefers-color-scheme: light){
+    :root{
+      --bg:#eef1f9; --bg2:#e3e9f6; --panel:#ffffff; --panel2:#f2f5fd;
+      --ink:#131c33; --muted:#5a6a8f; --line:#d3dcf2;
+      --shadow:0 18px 40px rgba(35,55,110,.16);
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; color:var(--ink);
+    font-family:system-ui,-apple-system,"PingFang HK","Microsoft JhengHei",sans-serif;
+    background:
+      radial-gradient(900px 480px at 85% -10%, rgba(255,77,141,.20), transparent 60%),
+      radial-gradient(800px 520px at -10% 0%, rgba(56,225,255,.16), transparent 55%),
+      linear-gradient(180deg,var(--bg2),var(--bg) 320px);
+    min-height:100dvh;
+    padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+  }
+  button,input,textarea,select{font:inherit;color:inherit}
+  button{cursor:pointer}
+  .wrap{max-width:1080px;margin:0 auto;padding:20px 16px 56px}
+
+  /* ---------- hero ---------- */
+  .hero{padding:14px 2px 18px}
+  .hero .tag{
+    display:inline-flex;align-items:center;gap:7px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:700;letter-spacing:.14em;font-size:12px;
+    color:#0a0e1a;background:var(--yellow);padding:5px 11px;border-radius:6px;
+    transform:skewX(-8deg);
+  }
+  .hero h1{margin:14px 0 6px;font-size:clamp(34px,8.5vw,56px);font-weight:900;line-height:1.08;letter-spacing:.01em}
+  .hero h1 .hl{color:var(--pink)}
+  .hero p{margin:0;color:var(--muted);font-size:16px;line-height:1.65;max-width:34em}
+  .hero p b{color:var(--ink)}
+  .hero .logo{display:block;width:132px;height:132px;border-radius:28px;box-shadow:0 12px 30px rgba(0,0,0,.35);margin-bottom:14px}
+  @media (max-width:420px){.hero .logo{width:112px;height:112px;border-radius:24px}}
+
+  /* ---------- tabs ---------- */
+  .tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:6px;margin:8px 0 20px}
+  .tabs button{
+    min-height:48px;border:0;border-radius:10px;background:transparent;color:var(--muted);
+    font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px;
+  }
+  .tabs button[aria-selected="true"]{background:var(--pink);color:#fff;box-shadow:0 8px 20px rgba(255,77,141,.35)}
+  .tabs svg{width:19px;height:19px}
+
+  .layout{display:grid;gap:22px}
+  @media (min-width:920px){
+    .layout{grid-template-columns:minmax(0,1fr) 430px;align-items:start}
+    .preview-col{position:sticky;top:18px}
+  }
+
+  /* ---------- form ---------- */
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow)}
+  .panel + .panel{margin-top:16px}
+  .step{display:flex;align-items:center;gap:10px;margin:0 0 14px;font-size:17px;font-weight:900}
+  .step .no{
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;font-weight:700;color:#0a0e1a;
+    background:var(--cyan);border-radius:6px;padding:3px 8px;transform:skewX(-8deg);flex:none;
+  }
+  .names{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:end}
+  .names .arrow{color:var(--pink);padding-bottom:12px}
+  .names .arrow svg{width:22px;height:22px;display:block}
+  label.f{display:block;font-size:13px;font-weight:700;color:var(--muted);margin-bottom:6px}
+  input[type="text"],textarea{
+    width:100%;background:var(--panel2);border:1.5px solid var(--line);border-radius:12px;
+    padding:12px 14px;font-size:16px;min-height:48px;outline:none;
+  }
+  textarea{resize:vertical;line-height:1.55}
+  input[type="text"]:focus,textarea:focus{border-color:var(--pink)}
+  .hint{font-size:13px;color:var(--muted);margin:8px 0 0;line-height:1.55}
+
+  .presets{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+  @media (max-width:420px){.presets{grid-template-columns:repeat(3,1fr)}}
+  .preset{
+    min-height:74px;border:1.5px solid var(--line);background:var(--panel2);border-radius:14px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+    font-size:14px;font-weight:700;padding:10px 4px;text-align:center;line-height:1.3;
+  }
+  .preset svg{width:24px;height:24px;color:var(--cyan)}
+  .preset[aria-pressed="true"]{border-color:var(--yellow);background:rgba(255,210,63,.13);color:var(--ink)}
+  .preset[aria-pressed="true"] svg{color:var(--yellow)}
+  .custom-fields{margin-top:14px;display:grid;gap:12px}
+
+  .icons{display:flex;flex-wrap:wrap;gap:9px}
+  .icon-btn{
+    width:48px;height:48px;border-radius:13px;border:1.5px solid var(--line);background:var(--panel2);
+    display:grid;place-items:center;color:var(--muted);
+  }
+  .icon-btn svg{width:23px;height:23px}
+  .icon-btn[aria-pressed="true"]{border-color:var(--pink);color:var(--pink);background:rgba(255,77,141,.12)}
+
+  .hearts{display:flex;gap:10px;align-items:center}
+  .heart-btn{
+    width:56px;height:56px;border-radius:15px;border:1.5px solid var(--line);background:var(--panel2);
+    display:grid;place-items:center;
+  }
+  .heart-btn svg{width:30px;height:30px;fill:none;stroke:#5a6a8f;stroke-width:1.8}
+  .heart-btn.on{border-color:var(--pink);background:rgba(255,77,141,.13)}
+  .heart-btn.on svg{fill:var(--pink);stroke:var(--pink)}
+  .hearts .cap{color:var(--muted);font-size:14px;font-weight:700;margin-left:2px}
+
+  .search-row{display:grid;grid-template-columns:1fr auto;gap:9px}
+  .btn{
+    min-height:50px;border:0;border-radius:13px;padding:12px 20px;font-weight:900;font-size:16px;
+    display:inline-flex;align-items:center;justify-content:center;gap:9px;text-decoration:none;
+  }
+  .btn svg{width:20px;height:20px;flex:none}
+  .btn-cyan{background:var(--cyan);color:#06222b}
+  .btn-pink{background:var(--pink);color:#fff;box-shadow:0 10px 26px rgba(255,77,141,.38)}
+  .btn-yellow{background:var(--yellow);color:#241a00}
+  .btn-green{background:#25d366;color:#06351a}
+  .btn-ghost{background:var(--panel2);color:var(--ink);border:1.5px solid var(--line)}
+  .btn:active{transform:translateY(1px)}
+  .btn[disabled]{opacity:.55;pointer-events:none}
+  .results{margin-top:10px;display:grid;gap:8px}
+  .results button{
+    text-align:left;min-height:48px;border:1.5px solid var(--line);background:var(--panel2);
+    border-radius:12px;padding:11px 14px;font-size:14.5px;line-height:1.45;display:flex;gap:9px;align-items:flex-start;
+  }
+  .results button svg{width:18px;height:18px;color:var(--pink);flex:none;margin-top:2px}
+  .hkmap{
+    position:relative;overflow:hidden;border-radius:14px;border:1.5px solid var(--line);
+    background:#063454;touch-action:none;user-select:none;-webkit-user-select:none;
+  }
+  #map{height:350px;margin-top:14px;cursor:crosshair}
+  .map-badge{
+    position:absolute;top:10px;left:10px;z-index:4;pointer-events:none;
+    font-size:12.5px;font-weight:900;letter-spacing:.06em;color:#fff;
+    background:rgba(10,14,26,.72);border:1px solid rgba(255,255,255,.28);
+    padding:6px 10px;border-radius:999px;
+  }
+  .map-status{min-height:22px;margin:8px 0 0;font-size:14px;font-weight:700;color:var(--yellow)}
+  .hkmap img.basemap{position:absolute;max-width:none;pointer-events:none}
+  .hkmap canvas.street-labels{position:absolute;left:0;top:0;z-index:2;pointer-events:none}
+  .pin-marker{
+    position:absolute;width:34px;height:34px;margin:-30px 0 0 -17px;padding:0;z-index:3;
+    background:var(--yellow);border:3px solid #0a0e1a;border-radius:50% 50% 50% 4px;
+    transform:rotate(-45deg);box-shadow:0 6px 16px rgba(0,0,0,.45);
+    display:grid;place-items:center;cursor:grab;touch-action:none;
+  }
+  .pin-marker::after{content:"";width:11px;height:11px;border-radius:50%;background:#0a0e1a}
+  .pin-marker:active{cursor:grabbing}
+  .map-zoom{position:absolute;top:10px;right:10px;z-index:4;display:grid;gap:6px}
+  .map-zoom button{
+    width:42px;height:42px;border-radius:11px;border:1.5px solid rgba(255,255,255,.35);
+    background:rgba(10,14,26,.78);color:#fff;font-size:22px;font-weight:900;line-height:1;
+    display:grid;place-items:center;
+  }
+  .map-zoom button[disabled]{opacity:.35}
+  .map-attr{
+    position:absolute;left:8px;bottom:6px;z-index:4;font-size:9.5px;line-height:1.3;
+    color:rgba(255,255,255,.85);text-decoration:none;background:rgba(10,14,26,.45);
+    padding:2px 6px;border-radius:5px;
+  }
+  .district-groups{margin-top:14px;display:grid;gap:12px}
+  .district-group{display:grid;grid-template-columns:52px 1fr;gap:10px;align-items:start}
+  .district-group .gname{
+    font-size:13px;font-weight:900;color:var(--cyan);padding-top:10px;letter-spacing:.08em;
+  }
+  .district-chips{display:flex;flex-wrap:wrap;gap:8px}
+  .district-chips button{
+    min-height:40px;border:1.5px solid var(--line);background:var(--panel2);border-radius:999px;
+    padding:8px 14px;font-size:14px;font-weight:700;
+  }
+  .district-chips button:active{border-color:var(--yellow)}
+  .district-chips button[aria-pressed="true"]{
+    border-color:var(--yellow);background:rgba(255,210,63,.16);color:var(--ink);
+  }
+  @media (max-width:420px){
+    .district-group{grid-template-columns:1fr;gap:6px}
+    .district-group .gname{padding-top:0}
+  }
+  .place-row{margin-top:12px}
+
+  /* ---------- mission card ---------- */
+  .preview-label{font-size:13px;font-weight:900;letter-spacing:.12em;color:var(--muted);margin:2px 2px 10px}
+  .card{
+    position:relative;overflow:hidden;border-radius:22px;color:#f2f5ff;
+    background:
+      radial-gradient(420px 240px at 100% 0%, rgba(255,77,141,.34), transparent 62%),
+      radial-gradient(380px 260px at 0% 110%, rgba(56,225,255,.24), transparent 60%),
+      linear-gradient(155deg,#16203a,#0c1222 70%);
+    border:1.5px solid #2c3c66;box-shadow:0 24px 54px rgba(0,0,0,.5);
+  }
+  .card::before{
+    content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;
+    background-image:linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px);
+    background-size:34px 34px;
+    mask-image:linear-gradient(180deg,#000,transparent 55%);
+    -webkit-mask-image:linear-gradient(180deg,#000,transparent 55%);
+  }
+  .card-inner{position:relative;padding:20px 20px 0}
+  .card-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .card-brand{display:flex;align-items:center;gap:9px}
+  .card-logo{width:30px;height:30px;border-radius:8px;flex:none}
+  .new-mission{
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:700;letter-spacing:.16em;font-size:12px;
+    background:var(--yellow);color:#241a00;padding:5px 11px;border-radius:6px;transform:skewX(-8deg);
+  }
+  .card-hearts{display:flex;gap:4px}
+  .card-reward-text{font-size:13px;font-weight:800;color:var(--pink-soft);white-space:nowrap}
+  .card-hearts svg{width:26px;height:26px;fill:none;stroke:#46578a;stroke-width:1.8}
+  .card-hearts svg.on{fill:var(--pink);stroke:var(--pink);filter:drop-shadow(0 0 7px rgba(255,77,141,.75))}
+  .card-icon{
+    width:76px;height:76px;border-radius:20px;margin:20px 0 14px;display:grid;place-items:center;
+    background:rgba(255,210,63,.14);border:1.5px solid rgba(255,210,63,.55);color:var(--yellow);
+  }
+  .card-icon svg{width:40px;height:40px}
+  .card h2{margin:0;font-size:clamp(30px,7.5vw,40px);font-weight:900;line-height:1.15}
+  .card .note{margin:10px 0 0;color:#c3cdea;font-size:16px;line-height:1.65;white-space:pre-wrap;word-break:break-word}
+  .card .who{margin:16px 0 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-weight:700;font-size:15px}
+  .chip{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.16);padding:6px 12px;border-radius:999px}
+  .chip b{color:var(--pink-soft)}
+  .who .arr{color:var(--yellow);display:inline-flex}
+  .who .arr svg{width:18px;height:18px}
+  .card .place{
+    margin:14px 0 0;display:flex;gap:9px;align-items:flex-start;color:#dbe4ff;font-size:15px;line-height:1.55;font-weight:500;
+  }
+  .card .place svg{width:20px;height:20px;color:var(--yellow);flex:none;margin-top:1px}
+  .card .place .dist{color:var(--cyan);font-weight:700;white-space:nowrap}
+  .card-map{height:170px;margin-top:18px;border:0;border-radius:0}
+  .card-map .pin-marker{pointer-events:none}
+  .card-foot{
+    position:relative;display:flex;align-items:center;gap:10px;padding:15px 20px 19px;
+    background:rgba(255,77,141,.14);border-top:1px solid rgba(255,77,141,.35);
+    font-weight:900;font-size:17px;
+  }
+  .card-foot svg{width:22px;height:22px;fill:var(--pink);stroke:var(--pink);flex:none}
+  .card-foot .reward{margin-left:auto;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;letter-spacing:.1em;color:var(--pink-soft);white-space:nowrap}
+
+  /* ---------- share / receive ---------- */
+  .share-panel{margin-top:16px}
+  .code-box{
+    width:100%;background:var(--panel2);border:1.5px dashed var(--line);border-radius:12px;
+    padding:12px 14px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;
+    line-height:1.6;word-break:break-all;max-height:96px;overflow:auto;color:var(--muted);
+  }
+  .btn-stack{display:grid;gap:10px;margin-top:14px}
+  .btn-stack .btn{width:100%}
+  .btn-stack .btn-small{min-height:42px;padding:9px 16px;font-size:14px}
+  .share-label{font-size:13px;font-weight:700;color:var(--muted);margin:0 0 6px}
+  .status-line{min-height:22px;margin:10px 0 0;font-size:14px;font-weight:700;color:var(--green)}
+  .hidden{display:none !important}
+
+  .receive-empty{text-align:center;padding:34px 20px;color:var(--muted);line-height:1.7}
+  .receive-empty svg{width:44px;height:44px;color:var(--pink);margin-bottom:8px}
+  .receive-empty p{margin:0}
+  .mission-actions{margin-top:16px;display:grid;gap:10px}
+  .mission-actions .btn{width:100%}
+  .accepted-banner{
+    display:flex;gap:11px;align-items:center;border-radius:14px;padding:14px 16px;font-weight:900;font-size:16px;line-height:1.5;
+    background:rgba(61,220,151,.14);border:1.5px solid rgba(61,220,151,.5);color:var(--ink);
+  }
+  .accepted-banner svg{width:26px;height:26px;color:var(--green);flex:none}
+  .done-banner{background:rgba(255,210,63,.15);border-color:rgba(255,210,63,.6)}
+  .done-banner svg{color:var(--yellow)}
+  .burst{position:relative;height:0}
+  .burst span{
+    position:absolute;left:50%;top:0;pointer-events:none;animation:burst 1.15s ease-out forwards;
+  }
+  .burst svg{width:22px;height:22px;fill:var(--pink);stroke:var(--pink)}
+  @keyframes burst{
+    0%{transform:translate(-50%,0) scale(.5);opacity:1}
+    100%{transform:translate(calc(-50% + var(--dx)),var(--dy)) scale(1.15) rotate(var(--rot));opacity:0}
+  }
+  @media (prefers-reduced-motion: reduce){
+    .burst span{animation:none;opacity:0}
+    .btn:active{transform:none}
+  }
+  .hero p.counter-line{display:inline-block;margin-top:14px;padding:7px 16px;border-radius:999px;
+    background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);
+    font-size:14px;font-weight:700;color:var(--ink)}
+  .counter-line b{color:var(--pink)}
+  footer{margin-top:34px;text-align:center;color:var(--muted);font-size:13.5px;line-height:1.7}
+  .ic{display:inline-flex;flex:none}
+  .ic svg{display:block}
+
+  /* ---------- Google Maps 試用版 ---------- */
+  .trial-banner{margin:0 0 12px;padding:10px 14px;border-radius:12px;border:1.5px dashed var(--pink);background:rgba(255,77,141,.10);font-size:14px;line-height:1.6}
+  .trial-banner a{color:var(--pink);font-weight:700}
+  .gmaps-key{margin-top:14px;padding:14px;border-radius:12px;border:1.5px solid var(--line);background:var(--panel2)}
+  .gmaps-key p{margin:0 0 10px;font-size:14px;line-height:1.6;color:var(--muted)}
+  .gmaps-key .key-row{display:flex;gap:8px}
+  .gmaps-key input{flex:1;min-width:0}
+  .gmaps-key .status-line{margin:10px 0 0;font-size:13.5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="trial-banner">Google Maps 試用版：主地圖改用 Google 地圖（街名齊、放大幾多都清）。要 API key 先睇到地圖，個 key 只會存喺你部機嘅瀏覽器。其他功能同原本版一樣；分享出去嘅任務連結會去返原本版，等對方唔使 key 都開到。 <a href="./">返去原本版</a></p>
+
+  <header class="hero">
+    <img class="logo" src="assets/gtmeh-hk-logo.png" alt="GT乜 HK logo" width="1600" height="1600">
+    <span class="tag">GT乜 HK · NEW MISSION</span>
+    <h1>派個任務<span class="hl">畀佢</span>，<br>家務即刻變遊戲。</h1>
+    <p>揀任務、喺地圖落 pin、定好獎勵心心，生成一張任務卡 send 畀另一半、屋企人或者朋友。<b>唔使開戶，唔使下載。</b></p>
+    <p class="counter-line hidden" id="counter-line" role="status"></p>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="模式">
+    <button id="tab-create" role="tab" aria-selected="true"><span class="ic" data-icon="send"></span>派任務</button>
+    <button id="tab-receive" role="tab" aria-selected="false"><span class="ic" data-icon="inbox"></span>我收到任務</button>
+  </nav>
+
+  <!-- ================= CREATE ================= -->
+  <section id="view-create">
+    <div class="layout">
+      <div>
+        <div class="panel">
+          <h2 class="step"><span class="no">STEP 1</span>邊個派、邊個接？</h2>
+          <div class="names">
+            <div>
+              <label class="f" for="from-name">派任務嘅人（你）</label>
+              <input type="text" id="from-name" maxlength="12" placeholder="阿May" autocomplete="off">
+            </div>
+            <div class="arrow" aria-hidden="true"><span class="ic" data-icon="arrow-right"></span></div>
+            <div>
+              <label class="f" for="to-name">接任務嘅人</label>
+              <input type="text" id="to-name" maxlength="12" placeholder="阿強" autocomplete="off">
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2 class="step"><span class="no">STEP 2</span>派咩任務？</h2>
+          <div class="presets" id="presets" role="group" aria-label="預設任務"></div>
+          <div class="custom-fields">
+            <div>
+              <label class="f" for="title">任務標題</label>
+              <input type="text" id="title" maxlength="30" placeholder="例如：買餸" autocomplete="off">
+            </div>
+            <div>
+              <label class="f" for="note">備註（講清楚要買咩、幾點前之類）</label>
+              <textarea id="note" rows="2" maxlength="140" placeholder="例如：買半斤菜心、一磚豆腐，唔該晒！"></textarea>
+            </div>
+            <div>
+              <label class="f">任務圖示</label>
+              <div class="icons" id="icon-picker" role="group" aria-label="任務圖示"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2 class="step"><span class="no">STEP 3</span>去邊度做？</h2>
+          <div class="search-row">
+            <input type="text" id="place-search" placeholder="搜尋地點，例如：旺角街市" autocomplete="off" aria-label="搜尋地點">
+            <button class="btn btn-cyan" id="search-btn" type="button"><span class="ic" data-icon="search"></span>搜尋</button>
+          </div>
+          <div class="results" id="search-results"></div>
+          <div class="gmaps-key hidden" id="gmaps-key-panel">
+            <p>呢個試用版要你嘅 Google Maps API key 先睇到地圖。去 Google Cloud Console 開咗 Maps JavaScript API、攞咗 key 之後貼喺度就可以試。個 key 只會存喺你部機嘅瀏覽器，唔會傳去伺服器。</p>
+            <div class="key-row">
+              <input type="password" id="gmaps-key-input" placeholder="貼上 Google Maps API key" autocomplete="off" aria-label="Google Maps API key">
+              <button class="btn btn-cyan" id="gmaps-key-btn" type="button">開始試用</button>
+            </div>
+            <p class="status-line" id="gmaps-key-status" role="status"></p>
+          </div>
+          <div id="map" class="hkmap" aria-label="香港地圖，撳一下落 pin"></div>
+          <p class="map-status" id="map-status" role="status"></p>
+          <div class="district-groups" id="district-groups" aria-label="十八區快選"></div>
+          <p class="hint">地圖淨係顯示香港全境，十八區都落到 pin。撳地圖落 pin、拖地圖移動、拖 pin 微調；用右上角 ＋ 放大到街道級，或者撳上面任何一區飛過去。</p>
+          <div class="place-row">
+            <label class="f" for="place-name">地點名（會顯示喺任務卡）</label>
+            <input type="text" id="place-name" maxlength="40" placeholder="尖沙咀" autocomplete="off">
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2 class="step"><span class="no">STEP 4</span>獎勵幾多粒心？</h2>
+          <div class="hearts" id="heart-picker" role="group" aria-label="獎勵心心數量"></div>
+          <p class="hint" id="heart-hint"></p>
+          <label class="f" for="custom-reward">或者自訂獎勵（填咗就用呢個，唔填就用心心）</label>
+          <input type="text" id="custom-reward" maxlength="30" placeholder="例如：請你飲凍檸茶" autocomplete="off">
+        </div>
+      </div>
+
+      <div class="preview-col">
+        <p class="preview-label">任務卡預覽</p>
+        <div id="preview-card"></div>
+
+        <div class="panel share-panel">
+          <h2 class="step"><span class="no">STEP 5</span>Send 畀佢</h2>
+          <p class="share-label" id="share-label">任務連結</p>
+          <div class="code-box" id="mission-code" aria-label="任務連結"></div>
+          <div class="btn-stack">
+            <a class="btn btn-green" id="wa-share" href="#" target="_blank" rel="noopener"><span class="ic" data-icon="message-circle"></span>用 WhatsApp 派任務</a>
+            <button class="btn btn-pink" id="copy-link" type="button"><span class="ic" data-icon="link"></span>複製連結</button>
+            <button class="btn btn-ghost btn-small" id="copy-code" type="button"><span class="ic" data-icon="copy"></span>複製代碼（後備）</button>
+            <button class="btn btn-ghost" id="try-receive" type="button"><span class="ic" data-icon="eye"></span>預覽佢收到嘅畫面</button>
+          </div>
+          <p class="status-line" id="copy-status" role="status"></p>
+          <p class="hint" id="share-hint">對方撳連結就會直接見到任務卡，唔使貼代碼。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= RECEIVE ================= -->
+  <section id="view-receive" class="hidden">
+    <div class="layout">
+      <div>
+        <div class="panel">
+          <h2 class="step"><span class="no">OPEN</span>貼上任務代碼</h2>
+          <label class="f" for="paste-code">有人 send 咗任務代碼畀你？貼喺度</label>
+          <textarea id="paste-code" rows="3" placeholder="喺度貼上成段任務代碼"></textarea>
+          <div class="btn-stack">
+            <button class="btn btn-pink" id="open-mission" type="button"><span class="ic" data-icon="target"></span>開啟任務</button>
+          </div>
+          <p class="status-line" id="paste-status" role="status"></p>
+        </div>
+        <div class="panel receive-empty" id="receive-empty">
+          <span class="ic" data-icon="map-pin"></span>
+          <p>未有任務住。<br>貼上代碼，任務卡就會出現喺度。</p>
+        </div>
+      </div>
+      <div class="preview-col hidden" id="receive-col">
+        <p class="preview-label">你收到一個新任務</p>
+        <div class="burst" id="burst" aria-hidden="true"></div>
+        <div id="receive-card"></div>
+        <div class="mission-actions" id="mission-actions"></div>
+      </div>
+    </div>
+  </section>
+
+  <footer>GT乜 HK · 將日常小事變成值得完成嘅任務<br><a class="btn btn-ghost" href="https://ig.me/m/thisthisrice_joe" target="_blank" rel="noopener">聯絡兩餸Joe</a></footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+  function esc(s){
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+  var ICON_PATHS = {
+    "send":'<path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4Z"/>',
+    "inbox":'<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.7 4H7.3a2 2 0 0 0-1.8 1.1Z"/>',
+    "arrow-right":'<path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>',
+    "search":'<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
+    "map-pin":'<path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
+    "message-circle":'<path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5Z"/>',
+    "copy":'<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+    "link":'<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
+    "eye":'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
+    "target":'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1" fill="currentColor"/>',
+    "check":'<path d="M20 6 9 17l-5-5"/>',
+    "navigation":'<path d="M3 11 22 2l-9 19-2-8-8-2Z"/>',
+    "locate-fixed":'<circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>',
+    "trophy":'<path d="M8 21h8M12 17v4"/><path d="M7 4h10v6a5 5 0 0 1-10 0Z"/><path d="M7 6H4a2 2 0 0 0 2 4h1M17 6h3a2 2 0 0 1-2 4h-1"/>',
+    "shopping-basket":'<path d="M5 8h14l-1.2 11a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8L5 8Z"/><path d="m8.5 8 3.5-5 3.5 5"/><path d="M9.5 12v4M14.5 12v4"/>',
+    "shopping-bag":'<path d="M6 8h12l1 13H5L6 8Z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/>',
+    "cup-soda":'<path d="M6 3h12l-1.5 18h-9L6 3Z"/><path d="M6.6 9h10.8"/><path d="m13.5 9 1.6-6"/>',
+    "flower-2":'<circle cx="12" cy="6" r="3"/><circle cx="17.5" cy="10" r="3"/><circle cx="15.5" cy="16.5" r="3"/><circle cx="8.5" cy="16.5" r="3"/><circle cx="6.5" cy="10" r="3"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/>',
+    "coffee":'<path d="M4 9h13v6a5 5 0 0 1-5 5h-3a5 5 0 0 1-5-5Z"/><path d="M17 10h2a2.5 2.5 0 0 1 0 5h-2"/><path d="M7 5c0-1 1-1 1-2M11 5c0-1 1-1 1-2"/>',
+    "store":'<path d="m3 9 1.5-5h15L21 9"/><path d="M3 9h18"/><path d="M5 9v11h14V9"/><path d="M9.5 20v-6h5v6"/>',
+    "package":'<path d="m21 8-9-5-9 5v8l9 5 9-5Z"/><path d="m3 8 9 5 9-5"/><path d="M12 13v8"/>',
+    "backpack":'<path d="M6 21v-9a6 6 0 0 1 12 0v9"/><path d="M6 21h12"/><path d="M9 21v-5h6v5"/><path d="M9 7a3 3 0 0 1 6 0"/>',
+    "heart-pulse":'<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M4.5 12h3l1.7-2.6 2.6 5 1.7-2.4h6"/>',
+    "key-round":'<circle cx="8" cy="15" r="4.5"/><path d="m11.2 11.8 8.8-8.8"/><path d="m16 7 3 3M13.5 9.5l2 2"/>',
+    "heart":'<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
+    "car":'<path d="M6 17l1.5-6h9L18 17"/><path d="M4 17h16v3h-2.5M4 20h2.5"/><circle cx="7.5" cy="17" r="1.6"/><circle cx="16.5" cy="17" r="1.6"/>',
+    "shopping-cart":'<path d="M3 4h2l2.4 12.2A2 2 0 0 0 9.4 18h8.9a2 2 0 0 0 2-1.6L22 8H6"/><circle cx="10" cy="21" r="1.4"/><circle cx="18" cy="21" r="1.4"/>',
+    "shirt":'<path d="M8 4 3 7l2 4 2-1v10h10V10l2 1 2-4-5-3a4 4 0 0 1-8 0Z"/>',
+    "gift":'<rect x="3" y="8" width="18" height="4"/><path d="M5 12v9h14v-9"/><path d="M12 8v13"/><path d="M12 8s-4 0-4-2.5S11 3 12 8M12 8s4 0 4-2.5S13 3 12 8"/>',
+    "cake":'<path d="M4 21h16"/><path d="M5 21v-6h14v6"/><path d="M5 15c2.3 1.6 4.7-1.6 7 0s4.7-1.6 7 0"/><path d="M9 11V8.5M15 11V8.5"/><path d="M9 6c.8-.8.8-1.7 0-2.5-.8.8-.8 1.7 0 2.5ZM15 6c.8-.8.8-1.7 0-2.5-.8.8-.8 1.7 0 2.5Z"/>',
+    "wallet":'<path d="M3 7a2 2 0 0 1 2-2h13v3"/><path d="M3 7v11a2 2 0 0 0 2 2h16v-9H5a2 2 0 0 1-2-2Z"/><circle cx="16.5" cy="15.5" r="1" fill="currentColor"/>',
+    "sparkles":'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8Z"/><path d="m19 15 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9Z"/>'
+  };
+  function icon(name){
+    var paths = ICON_PATHS[name] || ICON_PATHS["sparkles"];
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + paths + "</svg>";
+  }
+  function refreshIcons(){
+    Array.prototype.forEach.call(document.querySelectorAll("[data-icon]:not([data-filled])"), function(el){
+      el.innerHTML = icon(el.getAttribute("data-icon"));
+      el.setAttribute("data-filled", "1");
+    });
+  }
+  var HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>';
+
+  var PRESETS = [
+    {title:"買餸", icon:"shopping-basket", note:"買今晚煮飯嘅餸，唔該晒！"},
+    {title:"攞外賣", icon:"shopping-bag", note:"外賣就到，落樓攞一攞啦。"},
+    {title:"買奶茶", icon:"cup-soda", note:"少甜少冰，唔該！"},
+    {title:"買花", icon:"flower-2", note:"買一束靚花返嚟。"},
+    {title:"買咖啡", icon:"coffee", note:"一杯熱美式，唔該。"},
+    {title:"去街市", icon:"store", note:"去街市買新鮮嘢。"},
+    {title:"攞淘寶／順豐", icon:"package", note:"記得帶取件碼呀。"},
+    {title:"接放學", icon:"backpack", note:"準時到校門等啦。"},
+    {title:"陪睇醫生", icon:"heart-pulse", note:"陪我去睇醫生，有你喺度安心啲。"},
+    {title:"交租", icon:"key-round", note:"記得交租，唔好遲呀。"},
+    {title:"安排約會", icon:"heart", note:"今個星期安排一次約會啦。"},
+    {title:"接我收工", icon:"car", note:"我收工喇，嚟接我啦。"},
+    {title:"買日用品", icon:"shopping-cart", note:"屋企差唔多冇晒，要補貨。"},
+    {title:"攞乾洗衫", icon:"shirt", note:"去乾洗店攞返啲衫。"},
+    {title:"自訂任務", icon:"sparkles", note:""}
+  ];
+  var ICONS = ["shopping-basket","shopping-bag","cup-soda","flower-2","coffee","store","package","backpack","heart-pulse","key-round","heart","car","shopping-cart","shirt","gift","cake","wallet","sparkles"];
+
+  var state = {
+    from:"", to:"", title:"買餸", note:PRESETS[0].note, icon:"shopping-basket",
+    hearts:2, customReward:"", lat:22.2988, lng:114.1722, place:"尖沙咀", preset:0
+  };
+  var received = null;      // mission opened in receive view
+  var missionStatus = "new"; // new | accepted | done (this session only)
+  var distanceText = "";     // filled only when geolocation succeeds
+  var currentCode = "";      // code for the mission being composed
+  var currentShareLink = ""; // full public link, only in the public context
+
+  /* Standalone deployment: direct mission links work on any top-level
+     http(s) page, whatever the domain. Inside an iframe (in-app preview)
+     or opened as a local file, sharing falls back to the mission code. */
+  var PUBLIC_LINK = (function(){
+    try{
+      if (window.self !== window.top) return false;
+    }catch(e){ return false; }
+    return location.protocol === "https:" || location.protocol === "http:";
+  })();
+
+  /* ---------- encode / decode ---------- */
+  function encodeMission(m){
+    var json = JSON.stringify(m);
+    var b64 = btoa(unescape(encodeURIComponent(json)));
+    return "MISSION-" + b64.replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+  }
+  function decodeMission(code){
+    var s = String(code || "").trim();
+    var match = s.match(/MISSION-([A-Za-z0-9\-_]+)/);
+    if (!match) throw new Error("not found");
+    var b64 = match[1].replace(/-/g,"+").replace(/_/g,"/");
+    while (b64.length % 4) b64 += "=";
+    var m = JSON.parse(decodeURIComponent(escape(atob(b64))));
+    if (!m || typeof m.title !== "string") throw new Error("bad mission");
+    /* Old codes still open; a pin outside Hong Kong is pulled back inside. */
+    if (typeof m.lat === "number" && typeof m.lng === "number"){
+      var p = clampToHK(m.lat, m.lng);
+      m.lat = p.lat; m.lng = p.lng;
+    }
+    return {
+      from:String(m.from||"").slice(0,12), to:String(m.to||"").slice(0,12),
+      title:String(m.title||"").slice(0,30), note:String(m.note||"").slice(0,140),
+      icon:ICONS.indexOf(m.icon) >= 0 ? m.icon : "sparkles",
+      hearts:Math.min(3, Math.max(1, parseInt(m.hearts,10) || 1)),
+      customReward:String(m.customReward||"").slice(0,30),
+      lat:typeof m.lat === "number" ? m.lat : null,
+      lng:typeof m.lng === "number" ? m.lng : null,
+      place:String(m.place||"").slice(0,40)
+    };
+  }
+  function currentMission(){
+    return {
+      from:state.from.trim() || "阿May",
+      to:state.to.trim() || "阿強",
+      title:state.title.trim() || "神秘任務",
+      note:state.note.trim(),
+      icon:state.icon, hearts:state.hearts, customReward:state.customReward.trim(),
+      lat:Math.round(state.lat*1e6)/1e6, lng:Math.round(state.lng*1e6)/1e6,
+      place:state.place.trim()
+    };
+  }
+
+  /* ---------- card rendering ---------- */
+  function heartsRow(n){
+    var out = "";
+    for (var i=1;i<=3;i++) out += HEART.replace("<svg", '<svg class="' + (i<=n ? "on" : "") + '"');
+    return out;
+  }
+  function cardHTML(m, mapId, dist){
+    var placeLine = "";
+    if (m.place || dist){
+      placeLine = '<p class="place"><span class="ic" data-icon="map-pin"></span><span>' + esc(m.place || "任務地點") +
+        (dist ? ' <span class="dist">· ' + esc(dist) + '</span>' : "") + "</span></p>";
+    }
+    return '<article class="card">' +
+      '<div class="card-inner">' +
+        '<div class="card-top"><span class="card-brand"><img class="card-logo" src="assets/gtmeh-hk-logo.png" alt="GT乜 HK"><span class="new-mission">NEW MISSION · 新任務</span></span>' +
+        (m.customReward
+          ? '<span class="card-reward-text" aria-label="獎勵 ' + esc(m.customReward) + '">獎勵：' + esc(m.customReward) + "</span>"
+          : '<span class="card-hearts" aria-label="獎勵 ' + m.hearts + ' 粒心">' + heartsRow(m.hearts) + "</span>") + "</div>" +
+        '<div class="card-icon">' + icon(m.icon) + '</div>' +
+        "<h2>" + esc(m.title) + "</h2>" +
+        (m.note ? '<p class="note">' + esc(m.note) + "</p>" : "") +
+        '<p class="who"><span class="chip"><b>' + esc(m.from) + '</b> 派任務</span>' +
+        '<span class="arr"><span class="ic" data-icon="arrow-right"></span></span>' +
+        '<span class="chip"><b>' + esc(m.to) + '</b> 接任務</span></p>' +
+        placeLine +
+      "</div>" +
+      (m.lat != null ? '<div class="card-map" id="' + mapId + '"></div>' : "") +
+      '<div class="card-foot">' + HEART + "<span>" + esc(m.from) + "會好感激你</span>" +
+      (m.customReward
+        ? '<span class="reward">REWARD：' + esc(m.customReward) + "</span>"
+        : '<span class="reward">REWARD ×' + m.hearts + "</span>") + "</div>" +
+    "</article>";
+  }
+
+  /* ---------- maps (built-in Hong Kong basemaps, no external loading) ---------- */
+  /* Basemap images ship in assets/ so the map always renders, even offline.
+     The overview covers Hong Kong only (mainland masked out at build time);
+     16 detail basemaps tile the whole territory for street-level zoom.
+     Coordinates use Web Mercator world pixels at zoom 11. */
+  var WORLD = 256 * 2048; /* zoom 11 */
+  function worldXY(lat, lng){
+    var sin = Math.sin(lat * Math.PI / 180);
+    sin = Math.min(0.9999, Math.max(-0.9999, sin));
+    return {
+      x: (lng + 180) / 360 * WORLD,
+      y: (0.5 - Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI)) * WORLD
+    };
+  }
+  function latLngFromWorld(x, y){
+    return {
+      lat: Math.atan(Math.sinh(Math.PI * (1 - 2 * y / WORLD))) * 180 / Math.PI,
+      lng: x / WORLD * 360 - 180
+    };
+  }
+  function basemap(src, centerLat, centerLng, w, h){
+    var c = worldXY(centerLat, centerLng);
+    return {src:src, x0:c.x - w/2, y0:c.y - h/2, w:w, h:h, cx:c.x, cy:c.y};
+  }
+  var MAP_HK = basemap("assets/hk-overview.png", 22.355, 114.15, 960, 720);
+  var DETAIL_COLS = [428030, 428270, 428510, 428750];
+  var DETAIL_ROWS = [228480, 228650, 228820, 228990];
+  var DETAIL_MAPS = [];
+  DETAIL_ROWS.forEach(function(cy, r){
+    DETAIL_COLS.forEach(function(cx, c){
+      DETAIL_MAPS.push({
+        src:"assets/hk-d" + r + c + ".png",
+        x0:cx - 120, y0:cy - 90, w:240, h:180, cx:cx, cy:cy
+      });
+    });
+  });
+  var MAP_ATTR = '<a class="map-attr" href="https://www.facebook.com/maps/attribution_terms" target="_blank" rel="noopener">&copy; OpenStreetMap contributors, Map Data Legal Notices</a>';
+  function clamp(v, lo, hi){ return Math.min(hi, Math.max(lo, v)); }
+
+  /* Hong Kong administrative boundary (lat,lng pairs). Pins and the view
+     stay inside it: a pin dropped outside is pulled back to the nearest
+     point in Hong Kong. */
+  var HK_POLY = [[22.2171,113.8171],[22.1839,113.8324],[22.1425,113.8966],[22.1367,113.9224],[22.1485,113.9396],[22.1485,114.236],[22.1386,114.2552],[22.1485,114.284],[22.1485,114.5024],[22.3651,114.5024],[22.4687,114.4549],[22.545,114.4551],[22.562,114.434],[22.5683,114.333],[22.5667,114.3091],[22.5655,114.276],[22.5557,114.2487],[22.5507,114.2371],[22.5437,114.2336],[22.5437,114.2263],[22.5441,114.2261],[22.5442,114.2262],[22.5452,114.2255],[22.5453,114.2254],[22.5457,114.2256],[22.546,114.2257],[22.546,114.2258],[22.547,114.2266],[22.5478,114.2269],[22.548,114.2269],[22.5482,114.2265],[22.5485,114.2261],[22.549,114.2258],[22.5494,114.2255],[22.5495,114.2253],[22.5498,114.2251],[22.5502,114.2246],[22.5507,114.2244],[22.5509,114.2244],[22.5509,114.2243],[22.551,114.2239],[22.551,114.2233],[22.5513,114.2228],[22.5513,114.2226],[22.5516,114.2219],[22.5516,114.2215],[22.5518,114.2213],[22.552,114.2211],[22.5523,114.2209],[22.5525,114.2208],[22.5531,114.2208],[22.5536,114.2205],[22.5537,114.2204],[22.5536,114.2201],[22.5538,114.2198],[22.5539,114.2197],[22.554,114.2197],[22.5542,114.2195],[22.5543,114.2195],[22.5544,114.2194],[22.5546,114.2194],[22.5548,114.2193],[22.555,114.2191],[22.5552,114.2189],[22.556,114.218],[22.556,114.2179],[22.5559,114.2174],[22.5558,114.2173],[22.5558,114.2171],[22.5558,114.2169],[22.5557,114.2169],[22.5556,114.2169],[22.5555,114.2169],[22.5553,114.2169],[22.5552,114.2167],[22.5552,114.2165],[22.5551,114.2162],[22.5553,114.2161],[22.5553,114.2157],[22.555,114.2153],[22.5549,114.2148],[22.5549,114.2143],[22.5548,114.2134],[22.5549,114.2131],[22.555,114.2128],[22.5554,114.2125],[22.5556,114.2122],[22.5556,114.212],[22.5558,114.2119],[22.556,114.2119],[22.5561,114.2117],[22.5562,114.2116],[22.5565,114.2113],[22.5559,114.2107],[22.5559,114.2106],[22.556,114.2101],[22.5561,114.2101],[22.5562,114.2099],[22.5564,114.2095],[22.5564,114.2093],[22.5566,114.209],[22.5569,114.2086],[22.5569,114.2085],[22.5566,114.2072],[22.5566,114.2071],[22.5565,114.2062],[22.5564,114.2058],[22.5564,114.2052],[22.5563,114.2049],[22.5563,114.2042],[22.5562,114.2038],[22.5562,114.2033],[22.5562,114.2032],[22.5561,114.2029],[22.5561,114.2025],[22.5562,114.202],[22.5561,114.2015],[22.5562,114.2015],[22.5565,114.2012],[22.5566,114.2011],[22.5568,114.2011],[22.5572,114.2011],[22.5574,114.201],[22.5574,114.2009],[22.5575,114.2008],[22.5575,114.2006],[22.5574,114.2003],[22.5572,114.1999],[22.557,114.1996],[22.5567,114.1993],[22.5566,114.199],[22.5567,114.1981],[22.5568,114.1981],[22.5567,114.198],[22.5566,114.198],[22.5565,114.1976],[22.5566,114.1973],[22.5568,114.1969],[22.557,114.1963],[22.557,114.1961],[22.5568,114.196],[22.5564,114.1961],[22.5563,114.196],[22.5559,114.196],[22.5557,114.1959],[22.5557,114.1958],[22.5557,114.1954],[22.5557,114.1953],[22.5556,114.1953],[22.5554,114.195],[22.5554,114.1947],[22.5553,114.1946],[22.5553,114.1942],[22.5555,114.1932],[22.5558,114.1925],[22.556,114.1923],[22.556,114.192],[22.5558,114.1917],[22.5555,114.1915],[22.5554,114.1912],[22.5549,114.1907],[22.5545,114.1906],[22.5544,114.1905],[22.5544,114.1902],[22.5542,114.1893],[22.5542,114.1892],[22.5544,114.189],[22.5546,114.1888],[22.5548,114.1886],[22.5551,114.1885],[22.5553,114.1885],[22.5556,114.1881],[22.5557,114.1877],[22.5556,114.1874],[22.5556,114.1873],[22.5553,114.1871],[22.5547,114.1869],[22.5547,114.1868],[22.5546,114.1866],[22.5548,114.1858],[22.555,114.1852],[22.5551,114.1847],[22.5552,114.1843],[22.5552,114.1831],[22.5553,114.1827],[22.5553,114.1826],[22.5554,114.1821],[22.5554,114.1817],[22.5554,114.1815],[22.5551,114.1812],[22.555,114.1812],[22.5546,114.1811],[22.5543,114.1812],[22.5541,114.1811],[22.5541,114.181],[22.5543,114.1808],[22.5544,114.1804],[22.5546,114.1803],[22.5548,114.1799],[22.5554,114.1784],[22.5557,114.1777],[22.5561,114.1778],[22.5563,114.1778],[22.5569,114.1776],[22.5576,114.1776],[22.5582,114.1777],[22.5585,114.1776],[22.5588,114.1775],[22.5595,114.1774],[22.5597,114.1773],[22.5598,114.1771],[22.5598,114.1769],[22.5599,114.1766],[22.56,114.1765],[22.56,114.1763],[22.5601,114.1761],[22.56,114.176],[22.5601,114.1758],[22.56,114.1754],[22.56,114.1747],[22.5598,114.1741],[22.5596,114.1731],[22.5596,114.1729],[22.5597,114.1727],[22.5596,114.1709],[22.5597,114.1705],[22.5599,114.1702],[22.5603,114.1698],[22.5608,114.1695],[22.5609,114.1694],[22.5611,114.1691],[22.5612,114.1688],[22.5613,114.1679],[22.5612,114.1674],[22.561,114.167],[22.5609,114.1668],[22.5604,114.1664],[22.5599,114.166],[22.5596,114.1657],[22.5592,114.1651],[22.5591,114.1645],[22.5591,114.1639],[22.5592,114.1635],[22.5593,114.1632],[22.5603,114.1628],[22.5613,114.1624],[22.5616,114.1621],[22.5618,114.1618],[22.562,114.1615],[22.5618,114.161],[22.5616,114.1606],[22.5613,114.1603],[22.5608,114.1599],[22.5604,114.1595],[22.5602,114.1593],[22.5596,114.1591],[22.5595,114.159],[22.5591,114.1584],[22.5588,114.1582],[22.5564,114.1572],[22.5562,114.1571],[22.5554,114.1569],[22.5551,114.1567],[22.555,114.1565],[22.555,114.1564],[22.5552,114.1561],[22.5552,114.1559],[22.5552,114.1558],[22.555,114.1555],[22.5548,114.1552],[22.5547,114.1551],[22.5544,114.1549],[22.5544,114.1548],[22.5544,114.1547],[22.5545,114.1544],[22.5545,114.1537],[22.5546,114.1532],[22.5548,114.1525],[22.5548,114.1524],[22.5548,114.1521],[22.5547,114.152],[22.5543,114.1519],[22.5541,114.1519],[22.5532,114.1517],[22.5529,114.1516],[22.5521,114.1517],[22.5518,114.1516],[22.5514,114.1515],[22.5512,114.1512],[22.551,114.1509],[22.5508,114.1502],[22.5507,114.1501],[22.5505,114.1499],[22.5504,114.1498],[22.5499,114.1497],[22.5487,114.1496],[22.5484,114.1496],[22.5482,114.1497],[22.548,114.1499],[22.5479,114.1501],[22.5478,114.1503],[22.5478,114.1505],[22.5481,114.1514],[22.5481,114.1516],[22.548,114.1517],[22.5478,114.1518],[22.5476,114.152],[22.5472,114.152],[22.5469,114.1519],[22.5467,114.1518],[22.5464,114.1514],[22.5463,114.1513],[22.5463,114.1508],[22.5463,114.1506],[22.5462,114.1505],[22.546,114.1502],[22.5455,114.1499],[22.5442,114.1487],[22.5433,114.1483],[22.543,114.1483],[22.5424,114.1486],[22.5423,114.1486],[22.5421,114.1486],[22.5419,114.1485],[22.5418,114.1483],[22.5418,114.1477],[22.5415,114.1473],[22.5415,114.1468],[22.5412,114.1459],[22.5412,114.1454],[22.5412,114.1446],[22.5413,114.1444],[22.5419,114.1441],[22.542,114.144],[22.5421,114.1439],[22.542,114.1427],[22.5421,114.1422],[22.5424,114.1418],[22.5425,114.1417],[22.5427,114.1415],[22.5428,114.1413],[22.5429,114.1412],[22.5429,114.1405],[22.5429,114.1401],[22.543,114.1398],[22.5435,114.1386],[22.5436,114.1383],[22.5436,114.138],[22.5435,114.1375],[22.5434,114.1373],[22.5433,114.137],[22.5429,114.136],[22.5425,114.1358],[22.5418,114.1349],[22.5416,114.1344],[22.5415,114.134],[22.5415,114.1337],[22.542,114.1313],[22.542,114.1308],[22.5418,114.1304],[22.5417,114.1302],[22.5409,114.1295],[22.5402,114.1289],[22.5398,114.1283],[22.5396,114.1276],[22.5396,114.1273],[22.5397,114.127],[22.5398,114.1265],[22.5398,114.1263],[22.5398,114.126],[22.5398,114.1254],[22.5396,114.125],[22.5379,114.1223],[22.5378,114.1221],[22.5376,114.122],[22.5351,114.1202],[22.5349,114.12],[22.5348,114.1197],[22.5344,114.1174],[22.5343,114.1171],[22.5342,114.1168],[22.5339,114.1164],[22.5333,114.1161],[22.533,114.1161],[22.5322,114.116],[22.5318,114.1159],[22.5314,114.1157],[22.5312,114.1156],[22.531,114.1152],[22.5307,114.1148],[22.5299,114.1131],[22.5297,114.1125],[22.5296,114.1122],[22.5296,114.1115],[22.5298,114.111],[22.53,114.1105],[22.5303,114.11],[22.5306,114.1096],[22.531,114.1093],[22.5314,114.1091],[22.5326,114.1086],[22.5329,114.1084],[22.5332,114.1082],[22.5335,114.1079],[22.5337,114.1076],[22.5347,114.1054],[22.5351,114.1041],[22.5352,114.1036],[22.5352,114.1033],[22.5351,114.1027],[22.5341,114.0979],[22.5341,114.0973],[22.5342,114.0967],[22.5343,114.0962],[22.5346,114.0957],[22.5349,114.0953],[22.536,114.0943],[22.5363,114.0938],[22.5366,114.0934],[22.5369,114.0927],[22.537,114.0922],[22.537,114.0918],[22.5368,114.0903],[22.5367,114.0896],[22.5365,114.089],[22.5361,114.0885],[22.5353,114.0877],[22.5334,114.0863],[22.5329,114.0859],[22.5324,114.0852],[22.5321,114.0845],[22.5317,114.083],[22.5311,114.081],[22.5307,114.0796],[22.53,114.0784],[22.5298,114.0781],[22.5296,114.0779],[22.5289,114.0776],[22.5265,114.0768],[22.5253,114.0764],[22.5222,114.0755],[22.5198,114.0744],[22.5194,114.0742],[22.5192,114.0739],[22.5185,114.0728],[22.5184,114.0726],[22.5174,114.0693],[22.5172,114.0683],[22.5169,114.0655],[22.5168,114.0648],[22.5166,114.0644],[22.5162,114.0637],[22.5144,114.0608],[22.5133,114.0595],[22.512,114.0585],[22.5112,114.058],[22.5105,114.0577],[22.5093,114.0573],[22.5081,114.0572],[22.5069,114.0571],[22.5059,114.057],[22.5054,114.0568],[22.5047,114.0564],[22.5039,114.0556],[22.5035,114.0548],[22.5028,114.0532],[22.5026,114.0527],[22.5024,114.0518],[22.5023,114.0511],[22.5024,114.0504],[22.5025,114.0495],[22.5028,114.0485],[22.5037,114.0466],[22.5041,114.0453],[22.5044,114.0431],[22.5051,114.0408],[22.5057,114.0372],[22.5063,114.0319],[22.5067,114.0267],[22.5068,114.0254],[22.5066,114.0245],[22.5038,114.0205],[22.502,114.0167],[22.5009,114.0135],[22.5006,114.0119],[22.5007,114.0112],[22.5011,114.0099],[22.5018,114.0086],[22.5024,114.0076],[22.5046,114.0051],[22.5055,114.0043],[22.5065,114.0034],[22.5072,114.0026],[22.508,114.0017],[22.509,114.0001],[22.5094,113.9995],[22.5099,113.9985],[22.51,113.9981],[22.5102,113.9972],[22.5102,113.9965],[22.5102,113.996],[22.5102,113.9952],[22.5101,113.9951],[22.4724,113.9478],[22.4288,113.8691],[22.3333,113.8691],[22.2731,113.8474],[22.2677,113.839],[22.2393,113.8264],[22.2171,113.8171]];
+  function pointInHK(lat, lng){
+    var inside = false;
+    for (var i = 0, j = HK_POLY.length - 1; i < HK_POLY.length; j = i++){
+      var yi = HK_POLY[i][0], xi = HK_POLY[i][1];
+      var yj = HK_POLY[j][0], xj = HK_POLY[j][1];
+      if (((yi > lat) !== (yj > lat)) &&
+          (lng < (xj - xi) * (lat - yi) / (yj - yi) + xi)) inside = !inside;
+    }
+    return inside;
+  }
+  function clampToHK(lat, lng){
+    if (pointInHK(lat, lng)) return {lat:lat, lng:lng, snapped:false};
+    var kx = 0.927; /* lng degrees are shorter than lat degrees here */
+    var px = lng * kx, py = lat, best = null, bestD = Infinity;
+    for (var i = 0, j = HK_POLY.length - 1; i < HK_POLY.length; j = i++){
+      var ax = HK_POLY[j][1] * kx, ay = HK_POLY[j][0];
+      var bx = HK_POLY[i][1] * kx, by = HK_POLY[i][0];
+      var dx = bx - ax, dy = by - ay;
+      var t = dx || dy ? ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy) : 0;
+      t = clamp(t, 0, 1);
+      var qx = ax + t * dx, qy = ay + t * dy;
+      var d = (px - qx) * (px - qx) + (py - qy) * (py - qy);
+      if (d < bestD){ bestD = d; best = {lat:qy, lng:qx / kx}; }
+    }
+    /* nudge just inside the boundary, towards the middle of Hong Kong */
+    best.lat += clamp(22.35 - best.lat, -1, 1) * 0.0016;
+    best.lng += clamp(114.15 - best.lng, -1, 1) * 0.0016;
+    return {lat:best.lat, lng:best.lng, snapped:true};
+  }
+
+  /* A map is an overview image plus the detail tiles that intersect the
+     viewport, all positioned in world-pixel space. Tiles load on demand.
+     With withLabels, a canvas overlay is added for offline street names
+     (drawn by drawStreetLabels; the card map passes no flag, so it stays
+     label-free). */
+  function createLayers(el, pinHTML, extraHTML, withLabels){
+    var tiles = DETAIL_MAPS.map(function(){
+      return '<img class="basemap tile" alt="" draggable="false" style="display:none">';
+    }).join("");
+    el.innerHTML =
+      '<img class="basemap overview" alt="香港地圖" draggable="false">' + tiles +
+      (withLabels ? '<canvas class="street-labels"></canvas>' : "") +
+      pinHTML + (extraHTML || "") + MAP_ATTR;
+    return {
+      overview: el.querySelector("img.overview"),
+      tiles: Array.prototype.slice.call(el.querySelectorAll("img.tile")),
+      labels: withLabels ? el.querySelector("canvas.street-labels") : null,
+      pin: el.querySelector(".pin-marker")
+    };
+  }
+  function positionImg(img, map, W, H, cx, cy, s){
+    if (img.getAttribute("src") !== map.src) img.setAttribute("src", map.src);
+    img.style.display = "";
+    img.style.width = (map.w * s) + "px";
+    img.style.height = (map.h * s) + "px";
+    img.style.left = (W/2 - (cx - map.x0) * s) + "px";
+    img.style.top = (H/2 - (cy - map.y0) * s) + "px";
+  }
+  function layoutLayers(layers, W, H, cx, cy, s, pinX, pinY, useDetail, zoom){
+    if (useDetail){
+      layers.overview.style.display = "none";
+      var vx0 = cx - W/(2*s), vx1 = cx + W/(2*s);
+      var vy0 = cy - H/(2*s), vy1 = cy + H/(2*s);
+      layers.tiles.forEach(function(img, i){
+        var map = DETAIL_MAPS[i];
+        if (map.x0 < vx1 && map.x0 + map.w > vx0 && map.y0 < vy1 && map.y0 + map.h > vy0){
+          positionImg(img, map, W, H, cx, cy, s);
+        } else {
+          img.style.display = "none";
+        }
+      });
+    } else {
+      layers.tiles.forEach(function(img){ img.style.display = "none"; });
+      positionImg(layers.overview, MAP_HK, W, H, cx, cy, s);
+    }
+    layers.pin.style.left = clamp(W/2 + (pinX - cx) * s, 20, W - 20) + "px";
+    layers.pin.style.top = clamp(H/2 + (pinY - cy) * s, 34, H - 8) + "px";
+    if (layers.labels) drawStreetLabels(layers, W, H, cx, cy, s, zoom || 0);
+  }
+
+  /* ---------- street name labels (offline OpenStreetMap data) ---------- */
+  /* Labels ship in assets/street-labels.json (built from OSM data, see
+     STREET_LABELS.md) and are drawn on a canvas in the same world-pixel
+     space as the tiles, so they track pans and zooms exactly. No label
+     data is fetched from outside at runtime. Labels are compact arrays:
+     [name, worldX, worldY, angleDeg, importance]. Importance: 1 motorway/
+     trunk, 2 primary, 3 secondary, 4 tertiary, 5 residential, 6 the rest.
+     They appear as you zoom in: major roads first, minor streets only
+     at the closest zoom. */
+  var STREET_LABELS = null; /* null = not loaded yet */
+  function loadStreetLabels(){
+    if (STREET_LABELS !== null) return;
+    STREET_LABELS = [];
+    fetch("assets/street-labels.json").then(function(r){ return r.json(); })
+      .then(function(d){
+        STREET_LABELS = (d && d.labels) || [];
+        STREET_LABELS.sort(function(a, b){ return a[4] - b[4]; });
+        layoutMainMap();
+      })
+      .catch(function(){ /* labels stay off; map still works */ });
+  }
+  /* max importance shown at each main-map zoom index (ZOOMS = [1,2,4,7,11,16,24,36,54,81]) */
+  var LABEL_MAX_IMP = [0, 1, 2, 3, 4, 6, 6, 6, 6, 6];
+  function drawStreetLabels(layers, W, H, cx, cy, s, zoom){
+    var cv = layers.labels;
+    if (!cv) return;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var pw = Math.round(W * dpr), ph = Math.round(H * dpr);
+    if (cv.width !== pw || cv.height !== ph){ cv.width = pw; cv.height = ph; }
+    cv.style.width = W + "px";
+    cv.style.height = H + "px";
+    var ctx = cv.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    if (!STREET_LABELS || !STREET_LABELS.length) return;
+    var maxImp = LABEL_MAX_IMP[zoom] || 0;
+    if (!maxImp) return;
+    var vx0 = cx - W / (2 * s) - 4, vx1 = cx + W / (2 * s) + 4;
+    var vy0 = cy - H / (2 * s) - 4, vy1 = cy + H / (2 * s) + 4;
+    var fontPx = zoom >= 6 ? 14 : zoom >= 4 ? 12 : 11;
+    ctx.font = "700 " + fontPx + "px system-ui, -apple-system, 'PingFang HK', 'Microsoft JhengHei', sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.lineJoin = "round";
+    var placed = [];
+    for (var k = 0; k < STREET_LABELS.length; k++){
+      var L = STREET_LABELS[k];
+      if (L[4] > maxImp) break; /* sorted by importance */
+      if (L[1] < vx0 || L[1] > vx1 || L[2] < vy0 || L[2] > vy1) continue;
+      var sx = W / 2 + (L[1] - cx) * s;
+      var sy = H / 2 + (L[2] - cy) * s;
+      var w = ctx.measureText(L[0]).width;
+      var h = fontPx;
+      var rad = L[3] * Math.PI / 180;
+      var cos = Math.abs(Math.cos(rad)), sin = Math.abs(Math.sin(rad));
+      var bw = w * cos + h * sin + 8, bh = w * sin + h * cos + 8;
+      var hit = false;
+      for (var j = 0; j < placed.length; j++){
+        var b = placed[j];
+        if (sx - bw / 2 < b.x2 && sx + bw / 2 > b.x1 &&
+            sy - bh / 2 < b.y2 && sy + bh / 2 > b.y1){ hit = true; break; }
+      }
+      if (hit) continue;
+      placed.push({x1: sx - bw / 2, y1: sy - bh / 2, x2: sx + bw / 2, y2: sy + bh / 2});
+      ctx.save();
+      ctx.translate(sx, sy);
+      ctx.rotate(rad);
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "rgba(6,20,40,0.9)";
+      ctx.strokeText(L[0], 0, 0);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillText(L[0], 0, 0);
+      ctx.restore();
+    }
+  }
+
+  /* ---------- Google Maps 試用版主地圖 ----------
+     試用版專用：主地圖改用 Google Maps JavaScript API（要 API key），
+     任務卡細地圖繼續用內置圖磚。街名、地圖本身由 Google 提供，
+     放大幾多都清。搜尋／反向查地名繼續用 Nominatim（免費）。
+     IS_TRIAL = true：試用版唔會計入真計數（顯示就照顯示），
+     分享出去嘅連結會去返原本版。 */
+  var IS_TRIAL = true;
+  var GOOGLE_MAPS_API_KEY = ""; /* 或者直接寫 key 喺度（唔建議：呢個檔係公開 repo） */
+  var GMAP_MIN_ZOOM = 11, GMAP_MAX_ZOOM = 19;
+  var gmap = null, gmarker = null, gmapReady = false, gmapLoading = false;
+  var pendingFocus = null; /* 地圖未 ready 之前有人撳地區／搜尋，記低等陣飛過去 */
+  var HK_BOUNDS = {north: 22.58, south: 22.13, west: 113.80, east: 114.51};
+  function gmapKey(){
+    var k = (GOOGLE_MAPS_API_KEY || "").trim();
+    if (k) return k;
+    try{ return (window.localStorage.getItem("gtmeh_gmaps_key") || "").trim(); }
+    catch(e){ return ""; }
+  }
+  function showKeyPanel(show){
+    var p = $("gmaps-key-panel");
+    if (p) p.classList.toggle("hidden", !show);
+  }
+  function loadGoogleMaps(){
+    if (gmapReady || gmapLoading) return;
+    var key = gmapKey();
+    if (!key){ showKeyPanel(true); return; }
+    showKeyPanel(false);
+    gmapLoading = true;
+    window.__gtmapsReady = function(){
+      gmapLoading = false; gmapReady = true;
+      initGoogleMap();
+    };
+    var s = document.createElement("script");
+    s.src = "https://maps.googleapis.com/maps/api/js?key=" + encodeURIComponent(key) +
+      "&language=zh-HK&region=HK&callback=__gtmapsReady";
+    s.async = true; s.defer = true;
+    s.onerror = function(){
+      gmapLoading = false;
+      var st = $("gmaps-key-status");
+      if (st) st.textContent = "載入 Google Maps 失敗，檢查下個 key 啱唔啱，或者個 key 有冇開 Maps JavaScript API。";
+      showKeyPanel(true);
+    };
+    document.head.appendChild(s);
+  }
+  function googleZoomFor(index){
+    /* 舊版級數 (3/4 = 地區級) 對應 Google zoom：全港 11，地區 13/14 */
+    return index <= 1 ? 11 : 10 + index;
+  }
+  function initGoogleMap(){
+    var el = $("map");
+    if (!el || !window.google || !google.maps) return;
+    if (gmap) return;
+    gmap = new google.maps.Map(el, {
+      center: {lat: state.lat, lng: state.lng},
+      zoom: 11,
+      minZoom: GMAP_MIN_ZOOM,
+      maxZoom: GMAP_MAX_ZOOM,
+      restriction: {latLngBounds: HK_BOUNDS, strictBounds: false},
+      mapTypeControl: false,
+      streetViewControl: false,
+      fullscreenControl: false,
+      zoomControl: false,
+      clickableIcons: false,
+      gestureHandling: "greedy"
+    });
+    gmarker = new google.maps.Marker({
+      position: {lat: state.lat, lng: state.lng},
+      map: gmap,
+      draggable: true,
+      title: "任務地點",
+      icon: {
+        url: "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="36" height="48" viewBox="0 0 36 48"><path d="M18 0C8 0 0 8 0 18c0 13 18 30 18 30s18-17 18-30C36 8 28 0 18 0Z" fill="#ff4d8d"/><circle cx="18" cy="18" r="8" fill="#fff"/></svg>'),
+        scaledSize: new google.maps.Size(36, 48),
+        anchor: new google.maps.Point(18, 48)
+      }
+    });
+    var badge = document.createElement("span");
+    badge.className = "map-badge";
+    badge.textContent = "香港全境 · 十八區";
+    el.appendChild(badge);
+    var zoomBox = document.createElement("div");
+    zoomBox.className = "map-zoom";
+    zoomBox.innerHTML = '<button type="button" id="zoom-in" aria-label="放大地圖">+</button>' +
+      '<button type="button" id="zoom-out" aria-label="縮小地圖">&minus;</button>';
+    el.appendChild(zoomBox);
+    var zoomInBtn = $("zoom-in"), zoomOutBtn = $("zoom-out");
+    function syncZoomBtns(){
+      var z = gmap.getZoom();
+      zoomInBtn.disabled = z >= GMAP_MAX_ZOOM;
+      zoomOutBtn.disabled = z <= GMAP_MIN_ZOOM;
+    }
+    zoomInBtn.addEventListener("click", function(){ gmap.setZoom(Math.min(GMAP_MAX_ZOOM, gmap.getZoom() + 1)); });
+    zoomOutBtn.addEventListener("click", function(){ gmap.setZoom(Math.max(GMAP_MIN_ZOOM, gmap.getZoom() - 1)); });
+    gmap.addListener("zoom_changed", syncZoomBtns);
+    syncZoomBtns();
+    gmap.addListener("click", function(e){
+      if (!e.latLng) return;
+      setPin(e.latLng.lat(), e.latLng.lng(), true);
+    });
+    gmarker.addListener("dragend", function(){
+      var p = gmarker.getPosition();
+      setPin(p.lat(), p.lng(), true);
+    });
+    syncGooglePin();
+    if (pendingFocus){
+      var pf = pendingFocus; pendingFocus = null;
+      gmap.setZoom(googleZoomFor(pf.zoom));
+      gmap.panTo({lat: pf.lat, lng: pf.lng});
+    }
+  }
+  function syncGooglePin(){
+    if (!gmap || !gmarker) return;
+    gmarker.setPosition({lat: state.lat, lng: state.lng});
+  }
+  function refreshGoogleMap(){
+    if (!gmap) return;
+    google.maps.event.trigger(gmap, "resize");
+    gmap.setCenter({lat: state.lat, lng: state.lng});
+  }
+  function focusPin(zoom, exact){
+    /* zoom 係舊版級數 (3/4)，轉做 Google zoom */
+    if (!gmap){
+      if (exact) pendingFocus = {lat: state.lat, lng: state.lng, zoom: zoom};
+      return;
+    }
+    var gz = googleZoomFor(zoom);
+    if (exact || gmap.getZoom() < gz) gmap.setZoom(gz);
+    gmap.panTo({lat: state.lat, lng: state.lng});
+  }
+  function setMapStatus(text){
+    var el = $("map-status");
+    if (el) el.textContent = text || "";
+  }
+  function initMainMap(){
+    /* 試用版：主地圖用 Google Maps。有 key 就載入，冇 key 顯示 key 面板。 */
+    var btn = $("gmaps-key-btn");
+    if (btn && !btn.dataset.wired){
+      btn.dataset.wired = "1";
+      btn.addEventListener("click", function(){
+        var v = ($("gmaps-key-input").value || "").trim();
+        if (!v){
+          $("gmaps-key-status").textContent = "未貼 key，貼咗先撳開始試用。";
+          return;
+        }
+        try{ window.localStorage.setItem("gtmeh_gmaps_key", v); }catch(e){ /* 照用住先 */ }
+        $("gmaps-key-status").textContent = "載入緊 Google 地圖…";
+        loadGoogleMaps();
+      });
+    }
+    if (gmapKey()){ loadGoogleMaps(); }
+    else { showKeyPanel(true); }
+  }
+  function setPin(lat, lng, reverse){
+    var p = clampToHK(lat, lng);
+    state.lat = p.lat; state.lng = p.lng;
+    setMapStatus(p.snapped ? "嗰度唔係香港範圍，pin 已拉返入香港。" : "");
+    syncGooglePin();
+    if (reverse) reverseGeocode(p.lat, p.lng);
+    renderPreview();
+  }
+  function renderCardMap(mapId, m){
+    var el = $(mapId);
+    if (!el || m.lat == null) return;
+    el.classList.add("hkmap");
+    var layers = createLayers(el, '<span class="pin-marker" aria-hidden="true"></span>', "");
+    var W = el.clientWidth || 400, H = el.clientHeight || 170;
+    var p = clampToHK(m.lat, m.lng);
+    var pin = worldXY(p.lat, p.lng);
+    var s = Math.max(W / 170, H / 78);
+    var cx = clamp(pin.x, 427960, 428850);
+    var cy = clamp(pin.y, 228440, 229030);
+    layoutLayers(layers, W, H, cx, cy, s, pin.x, pin.y, true);
+  }
+
+  /* ---------- geocoding (Nominatim) ---------- */
+  function reverseGeocode(lat, lng){
+    fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=16&accept-language=zh-Hant&lat=" + lat + "&lon=" + lng)
+      .then(function(r){ return r.json(); })
+      .then(function(d){
+        if (d && d.display_name){
+          var parts = d.display_name.split(",").slice(0,2).join("，").trim();
+          state.place = parts;
+          $("place-name").value = parts;
+          renderPreview();
+        }
+      })
+      .catch(function(){ /* keep existing place name */ });
+  }
+  function searchPlace(){
+    var q = $("place-search").value.trim();
+    var box = $("search-results");
+    if (!q){ box.innerHTML = ""; return; }
+    box.innerHTML = '<p class="hint">搜尋緊…</p>';
+    fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&countrycodes=hk&accept-language=zh-Hant&q=" + encodeURIComponent(q))
+      .then(function(r){ return r.json(); })
+      .then(function(list){
+        if (!list || !list.length){
+          box.innerHTML = '<p class="hint">搵唔到呢個名，試吓打區名、撳下面嘅地區，或者直接撳地圖落 pin，再喺下面打地點名。</p>';
+          return;
+        }
+        box.innerHTML = "";
+        list.forEach(function(item){
+          var b = document.createElement("button");
+          b.type = "button";
+          b.innerHTML = '<span class="ic" data-icon="map-pin"></span><span>' + esc(item.display_name) + "</span>";
+          b.addEventListener("click", function(){
+            var lat = parseFloat(item.lat), lng = parseFloat(item.lon);
+            state.place = item.display_name.split(",").slice(0,2).join("，").trim();
+            $("place-name").value = state.place;
+            setPin(lat, lng, false);
+            focusPin(4, true);
+            box.innerHTML = "";
+          });
+          box.appendChild(b);
+        });
+        refreshIcons();
+      })
+      .catch(function(){
+        box.innerHTML = '<p class="hint">而家搜尋唔到，唔緊要——撳下面嘅地區或者直接撳地圖落 pin，再喺下面打地點名就得。</p>';
+      });
+  }
+
+  /* ---------- preview + share ---------- */
+  function renderPreview(){
+    var m = currentMission();
+    $("preview-card").innerHTML = cardHTML(m, "preview-map", "");
+    refreshIcons();
+    renderCardMap("preview-map", m);
+    var code = encodeMission(m);
+    currentCode = code;
+    var heartsCN = ["", "一", "二", "三"][m.hearts] || m.hearts;
+    var rewardPhrase = m.customReward ? m.customReward : heartsCN + "粒心";
+    var text;
+    if (PUBLIC_LINK){
+      /* Share link = current page address (old hash removed) + '#' + code.
+         The hash carries the same code as before, so old codes still open. */
+      currentShareLink = location.origin + "/#" + code; /* 試用版：連結去返原本版，等對方唔使 key 都開到 */
+      $("share-label").textContent = "任務連結";
+      $("mission-code").textContent = currentShareLink;
+      $("mission-code").setAttribute("aria-label", "任務連結");
+      $("copy-link").classList.remove("hidden");
+      $("share-hint").textContent = "對方撳連結就會直接見到任務卡，唔使貼代碼。";
+      text = m.from + "派咗個任務畀你：「" + m.title + "」" +
+        (m.place ? "，地點：" + m.place : "") +
+        "，獎勵" + rewardPhrase + "。撳入去接任務：" + currentShareLink;
+    } else {
+      currentShareLink = "";
+      $("share-label").textContent = "任務代碼";
+      $("mission-code").textContent = code;
+      $("mission-code").setAttribute("aria-label", "任務代碼");
+      $("copy-link").classList.add("hidden");
+      $("share-hint").textContent = "而家係預覽模式，分享會用任務代碼；去公開版開啟，先會有撳入即玩嘅直接連結。對方開返呢頁，撳「我收到任務」，貼上代碼就見到任務卡。";
+      text = m.to + "，你有新任務！\n「" + m.title + "」" +
+        (m.place ? "\n地點：" + m.place : "") +
+        "\n完成獎勵：" + rewardPhrase + "——" + m.from + "會好感激你。\n\n" +
+        "開「GT乜 HK」，撳「我收到任務」，貼上呢個任務代碼：\n" + code;
+    }
+    $("wa-share").href = "https://wa.me/?text=" + encodeURIComponent(text);
+    $("heart-hint").textContent = "完成任務，" + m.from + "會好感激你（獎勵：" + rewardPhrase + "）。";
+  }
+
+  /* ---------- pickers ---------- */
+  function buildPresets(){
+    var box = $("presets");
+    PRESETS.forEach(function(p, i){
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "preset";
+      b.setAttribute("aria-pressed", i === state.preset ? "true" : "false");
+      b.innerHTML = icon(p.icon) + '<span>' + esc(p.title) + "</span>";
+      b.addEventListener("click", function(){
+        state.preset = i;
+        state.icon = p.icon;
+        if (p.title !== "自訂任務"){
+          state.title = p.title; $("title").value = p.title;
+          state.note = p.note; $("note").value = p.note;
+        } else {
+          $("title").focus();
+        }
+        syncPickers(); renderPreview();
+      });
+      box.appendChild(b);
+    });
+  }
+  function buildIcons(){
+    var box = $("icon-picker");
+    ICONS.forEach(function(name){
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "icon-btn"; b.dataset.icon = name;
+      b.setAttribute("aria-label", "圖示 " + name);
+      b.setAttribute("aria-pressed", name === state.icon ? "true" : "false");
+      b.innerHTML = icon(name);
+      b.addEventListener("click", function(){
+        state.icon = name; syncPickers(); renderPreview();
+      });
+      box.appendChild(b);
+    });
+  }
+  function buildHearts(){
+    var box = $("heart-picker");
+    for (var i=1;i<=3;i++){
+      (function(n){
+        var b = document.createElement("button");
+        b.type = "button"; b.className = "heart-btn" + (n <= state.hearts ? " on" : "");
+        b.dataset.hearts = n;
+        b.setAttribute("aria-label", n + " 粒心");
+        b.setAttribute("aria-pressed", n === state.hearts ? "true" : "false");
+        b.innerHTML = HEART;
+        b.addEventListener("click", function(){
+          state.hearts = n; syncPickers(); renderPreview();
+        });
+        box.appendChild(b);
+      })(i);
+    }
+    var cap = document.createElement("span");
+    cap.className = "cap"; cap.id = "heart-cap";
+    box.appendChild(cap);
+  }
+  function syncPickers(){
+    Array.prototype.forEach.call($("presets").children, function(b, i){
+      b.setAttribute("aria-pressed", i === state.preset ? "true" : "false");
+    });
+    Array.prototype.forEach.call($("icon-picker").children, function(b){
+      b.setAttribute("aria-pressed", b.dataset.icon === state.icon ? "true" : "false");
+    });
+    Array.prototype.forEach.call($("heart-picker").querySelectorAll(".heart-btn"), function(b){
+      var n = parseInt(b.dataset.hearts, 10);
+      b.classList.toggle("on", n <= state.hearts);
+      b.setAttribute("aria-pressed", n === state.hearts ? "true" : "false");
+    });
+    $("heart-cap").textContent = state.hearts + " 粒心";
+  }
+
+  /* ---------- receive view ---------- */
+  function haversine(lat1, lng1, lat2, lng2){
+    var R = 6371000, rad = Math.PI/180;
+    var dLat = (lat2-lat1)*rad, dLng = (lng2-lng1)*rad;
+    var a = Math.sin(dLat/2)*Math.sin(dLat/2) +
+            Math.cos(lat1*rad)*Math.cos(lat2*rad)*Math.sin(dLng/2)*Math.sin(dLng/2);
+    return 2 * R * Math.asin(Math.sqrt(a));
+  }
+  function renderReceive(){
+    if (!received) return;
+    $("receive-empty").classList.add("hidden");
+    $("receive-col").classList.remove("hidden");
+    $("receive-card").innerHTML = cardHTML(received, "receive-map", distanceText);
+    refreshIcons();
+    renderCardMap("receive-map", received);
+
+    var box = $("mission-actions");
+    var navBtn = "";
+    if (received.lat != null){
+      navBtn = '<a class="btn btn-cyan" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=' +
+        received.lat + "," + received.lng + '"><span class="ic" data-icon="navigation"></span>導航去任務地點</a>';
+    }
+    var distBtn = received.lat != null && !distanceText
+      ? '<button class="btn btn-ghost" id="dist-btn" type="button"><span class="ic" data-icon="locate-fixed"></span>計吓離我有幾遠</button>' : "";
+
+    if (missionStatus === "new"){
+      box.innerHTML =
+        '<button class="btn btn-pink" id="accept-btn" type="button"><span class="ic" data-icon="check"></span>接受任務</button>' +
+        navBtn + distBtn;
+    } else if (missionStatus === "accepted"){
+      box.innerHTML =
+        '<div class="accepted-banner"><span class="ic" data-icon="target"></span><span>任務接受咗！' +
+        esc(received.from) + '等緊你嘅好消息。</span></div>' +
+        navBtn + distBtn +
+        '<button class="btn btn-yellow" id="done-btn" type="button"><span class="ic" data-icon="trophy"></span>我完成咗任務</button>';
+    } else {
+      box.innerHTML =
+        '<div class="accepted-banner done-banner"><span class="ic" data-icon="trophy"></span><span>任務完成！' +
+        esc(received.from) + '會好感激你，獎勵 ' + (received.customReward || received.hearts + ' 粒心') + '到手。</span></div>' +
+        navBtn +
+        '<button class="btn btn-pink" id="again-btn" type="button"><span class="ic" data-icon="send"></span>派返個任務畀佢</button>';
+    }
+    refreshIcons();
+
+    var accept = $("accept-btn");
+    if (accept) accept.addEventListener("click", function(){
+      missionStatus = "accepted"; renderReceive();
+    });
+    var done = $("done-btn");
+    if (done) done.addEventListener("click", function(){
+      missionStatus = "done"; renderReceive(); burstHearts();
+    });
+    var again = $("again-btn");
+    if (again) again.addEventListener("click", function(){ switchTab("create"); });
+    var dist = $("dist-btn");
+    if (dist) dist.addEventListener("click", function(){
+      if (!navigator.geolocation){
+        dist.textContent = "呢部機攞唔到定位";
+        return;
+      }
+      dist.disabled = true;
+      dist.innerHTML = "定位緊…";
+      navigator.geolocation.getCurrentPosition(function(pos){
+        var d = haversine(pos.coords.latitude, pos.coords.longitude, received.lat, received.lng);
+        distanceText = "直線距離約 " + (d < 1000 ? Math.round(d) + " 米" : (d/1000).toFixed(1) + " 公里");
+        renderReceive();
+      }, function(){
+        dist.disabled = false;
+        dist.innerHTML = '<span class="ic" data-icon="locate-fixed"></span>攞唔到定位，再試一次';
+        refreshIcons();
+      }, {timeout:10000});
+    });
+  }
+  function burstHearts(){
+    var box = $("burst");
+    box.innerHTML = "";
+    for (var i=0;i<14;i++){
+      var s = document.createElement("span");
+      s.innerHTML = HEART;
+      s.style.setProperty("--dx", (Math.random()*260-130) + "px");
+      s.style.setProperty("--dy", (-(60+Math.random()*150)) + "px");
+      s.style.setProperty("--rot", (Math.random()*70-35) + "deg");
+      s.style.animationDelay = (Math.random()*0.25) + "s";
+      box.appendChild(s);
+    }
+    setTimeout(function(){ box.innerHTML = ""; }, 1800);
+  }
+  function openMission(code){
+    try{
+      received = decodeMission(code);
+      missionStatus = "new";
+      distanceText = "";
+      $("paste-status").textContent = "";
+      renderReceive();
+      return true;
+    }catch(e){
+      $("paste-status").style.color = "var(--pink)";
+      $("paste-status").textContent = "呢個代碼好似唔完整，檢查吓有冇貼漏。";
+      return false;
+    }
+  }
+
+  /* ---------- tabs ---------- */
+  function switchTab(which){
+    var create = which === "create";
+    $("tab-create").setAttribute("aria-selected", create ? "true" : "false");
+    $("tab-receive").setAttribute("aria-selected", create ? "false" : "true");
+    $("view-create").classList.toggle("hidden", !create);
+    $("view-receive").classList.toggle("hidden", create);
+    if (create) requestAnimationFrame(refreshGoogleMap);
+    if (!create && received) requestAnimationFrame(function(){ renderCardMap("receive-map", received); });
+    window.scrollTo({top:0, behavior:"smooth"});
+  }
+
+  /* ---------- wire up ---------- */
+  function bind(id, key, after){
+    $(id).addEventListener("input", function(e){
+      state[key] = e.target.value;
+      if (after) after();
+      renderPreview();
+    });
+  }
+  $("title").value = state.title;
+  $("note").value = state.note;
+  $("place-name").value = state.place;
+  buildPresets(); buildIcons(); buildHearts(); syncPickers();
+  bind("from-name", "from");
+  bind("to-name", "to");
+  bind("title", "title", function(){ state.preset = -1; syncPickers(); });
+  bind("note", "note");
+  bind("place-name", "place");
+  bind("custom-reward", "customReward");
+  $("search-btn").addEventListener("click", searchPlace);
+  $("place-search").addEventListener("keydown", function(e){
+    if (e.key === "Enter"){ e.preventDefault(); searchPlace(); }
+  });
+  $("tab-create").addEventListener("click", function(){ switchTab("create"); });
+  $("tab-receive").addEventListener("click", function(){ switchTab("receive"); });
+  function copyText(text, okMsg){
+    function ok(){ $("copy-status").textContent = okMsg; }
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(ok, function(){ fallback(); });
+    } else fallback();
+    function fallback(){
+      var ta = document.createElement("textarea");
+      ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      try{ document.execCommand("copy"); ok(); }
+      catch(e){ $("copy-status").textContent = "複製唔到，請長撳上面段文字自己複製。"; }
+      document.body.removeChild(ta);
+    }
+  }
+  $("copy-link").addEventListener("click", function(){
+    if (currentShareLink) copyText(currentShareLink, "連結複製咗！貼畀佢，撳入去就接到任務。");
+  });
+  $("copy-code").addEventListener("click", function(){
+    copyText(currentCode, "代碼複製咗！貼畀佢就得。");
+  });
+  $("try-receive").addEventListener("click", function(){
+    $("paste-code").value = currentCode;
+    if (openMission(currentCode)) switchTab("receive");
+  });
+  $("open-mission").addEventListener("click", function(){
+    openMission($("paste-code").value);
+  });
+
+  /* All 18 districts, grouped, plus outlying-island spots. Each chip flies
+     the map to that district and drops the pin there. */
+  var DISTRICT_GROUPS = [
+    {group:"港島", places:[
+      {name:"中西區", place:"中環", lat:22.2819, lng:114.1588, zoom:4},
+      {name:"灣仔", place:"灣仔", lat:22.2770, lng:114.1733, zoom:4},
+      {name:"東區", place:"鰂魚涌", lat:22.2840, lng:114.2160, zoom:4},
+      {name:"南區", place:"香港仔", lat:22.24945, lng:114.14727, zoom:3}
+    ]},
+    {group:"九龍", places:[
+      {name:"油尖旺", place:"旺角", lat:22.3193, lng:114.1694, zoom:4},
+      {name:"深水埗", place:"深水埗", lat:22.3300, lng:114.1620, zoom:4},
+      {name:"九龍城", place:"九龍城", lat:22.3280, lng:114.1910, zoom:4},
+      {name:"黃大仙", place:"黃大仙", lat:22.3420, lng:114.1930, zoom:4},
+      {name:"觀塘", place:"觀塘", lat:22.3120, lng:114.2260, zoom:4}
+    ]},
+    {group:"新界", places:[
+      {name:"荃灣", place:"荃灣", lat:22.3707, lng:114.1130, zoom:3},
+      {name:"屯門", place:"屯門市中心", lat:22.39217, lng:113.97678, zoom:3},
+      {name:"元朗", place:"元朗市中心", lat:22.44384, lng:114.02874, zoom:3},
+      {name:"北區", place:"上水", lat:22.50557, lng:114.12607, zoom:3},
+      {name:"大埔", place:"大埔墟", lat:22.4500, lng:114.1640, zoom:3},
+      {name:"沙田", place:"沙田市中心", lat:22.3817, lng:114.1910, zoom:3},
+      {name:"西貢", place:"西貢市", lat:22.38352, lng:114.27148, zoom:3},
+      {name:"葵青", place:"葵芳", lat:22.3570, lng:114.1290, zoom:4}
+    ]},
+    {group:"離島", places:[
+      {name:"離島區", place:"東涌", lat:22.28722, lng:113.94086, zoom:3},
+      {name:"長洲", place:"長洲", lat:22.2080, lng:114.0280, zoom:4},
+      {name:"南丫島", place:"榕樹灣", lat:22.2250, lng:114.1110, zoom:4},
+      {name:"坪洲", place:"坪洲", lat:22.2840, lng:114.0040, zoom:4},
+      {name:"大澳", place:"大澳", lat:22.2520, lng:113.8630, zoom:4},
+      {name:"蒲台島", place:"蒲台島", lat:22.1630, lng:114.2520, zoom:4}
+    ]},
+    {group:"熱門", places:[
+      {name:"將軍澳", place:"將軍澳", lat:22.3070, lng:114.2600, zoom:3},
+      {name:"天水圍", place:"天水圍", lat:22.4610, lng:114.0040, zoom:3},
+      {name:"馬鞍山", place:"馬鞍山", lat:22.4250, lng:114.2310, zoom:3},
+      {name:"尖沙咀", place:"尖沙咀", lat:22.2988, lng:114.1722, zoom:4},
+      {name:"銅鑼灣", place:"銅鑼灣", lat:22.2800, lng:114.1850, zoom:4}
+    ]}
+  ];
+  DISTRICT_GROUPS.forEach(function(g){
+    var row = document.createElement("div");
+    row.className = "district-group";
+    var gname = document.createElement("span");
+    gname.className = "gname"; gname.textContent = g.group;
+    var chips = document.createElement("div");
+    chips.className = "district-chips";
+    g.places.forEach(function(d){
+      var b = document.createElement("button");
+      b.type = "button"; b.textContent = d.name;
+      b.setAttribute("aria-pressed", "false");
+      b.addEventListener("click", function(){
+        Array.prototype.forEach.call(
+          document.querySelectorAll("#district-groups button"),
+          function(other){ other.setAttribute("aria-pressed", "false"); });
+        b.setAttribute("aria-pressed", "true");
+        state.place = d.place;
+        $("place-name").value = d.place;
+        setPin(d.lat, d.lng, false);
+        focusPin(d.zoom, true);
+      });
+      chips.appendChild(b);
+    });
+    row.appendChild(gname);
+    row.appendChild(chips);
+    $("district-groups").appendChild(row);
+  });
+
+  /* ---------- 真計數（/api/counter）----------
+     數字嚟自後台資料庫，派一個任務 +1。
+     API 連唔到就唔顯示，唔會顯示假數或者 error。 */
+  var countedCodes = {};
+  function showCounter(total){
+    var el = $("counter-line");
+    if (!el || typeof total !== "number" || !isFinite(total)) return;
+    el.innerHTML = "已經派出 <b>" + total.toLocaleString("en-HK") + "</b> 個任務";
+    el.classList.remove("hidden");
+  }
+  function loadCounter(){
+    if (!PUBLIC_LINK || !window.fetch) return;
+    fetch("/api/counter", {headers:{"Accept":"application/json"}})
+      .then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(d){ if (d) showCounter(d.total); })
+      .catch(function(){ /* 靜靜地唔顯示 */ });
+  }
+  function countDispatch(){
+    if (IS_TRIAL) return; /* 試用版唔計入真計數 */
+    if (!PUBLIC_LINK || !window.fetch || !currentCode) return;
+    if (countedCodes[currentCode]) return; // 同一個任務唔重複計
+    countedCodes[currentCode] = true;
+    fetch("/api/counter", {method:"POST", headers:{"Accept":"application/json"}})
+      .then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(d){ if (d) showCounter(d.total); })
+      .catch(function(){ /* 計唔到都唔影響派任務 */ });
+  }
+  $("wa-share").addEventListener("click", countDispatch);
+  $("copy-link").addEventListener("click", countDispatch);
+  $("copy-code").addEventListener("click", countDispatch);
+  loadCounter();
+
+  initMainMap();
+  renderPreview();
+  refreshIcons();
+
+  /* If a mission arrives in the URL hash (public link), open it directly:
+     straight to the receive screen, no code pasting. Also handles tapping
+     another mission link while already on the page. */
+  function openFromHash(){
+    if (!location.hash || location.hash.indexOf("MISSION-") < 0) return;
+    var fromHash = location.hash.slice(1);
+    try{ fromHash = decodeURIComponent(fromHash); }catch(e){ /* use raw hash */ }
+    $("paste-code").value = fromHash;
+    openMission(fromHash);
+    switchTab("receive");
+  }
+  window.addEventListener("hashchange", openFromHash);
+  openFromHash();
+})();
+</script>
+</body>
+</html>
