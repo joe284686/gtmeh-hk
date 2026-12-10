@@ -419,11 +419,10 @@
           <div class="btn-stack">
             <a class="btn btn-green" id="wa-share" href="#" target="_blank" rel="noopener"><span class="ic" data-icon="message-circle"></span>用 WhatsApp 派任務</a>
             <button class="btn btn-pink" id="copy-link" type="button"><span class="ic" data-icon="link"></span>複製連結</button>
-            <button class="btn btn-ghost btn-small" id="copy-code" type="button"><span class="ic" data-icon="copy"></span>複製代碼（後備）</button>
             <button class="btn btn-ghost" id="try-receive" type="button"><span class="ic" data-icon="eye"></span>預覽佢收到嘅畫面</button>
           </div>
           <p class="status-line" id="copy-status" role="status"></p>
-          <p class="hint" id="share-hint">對方撳連結就會直接見到任務卡，唔使貼代碼。</p>
+          <p class="hint" id="share-hint">對方撳短連結就會直接見到任務卡。</p>
         </div>
       </div>
     </div>
@@ -433,18 +432,9 @@
   <section id="view-receive" class="hidden">
     <div class="layout">
       <div>
-        <div class="panel">
-          <h2 class="step"><span class="no">OPEN</span>貼上任務代碼</h2>
-          <label class="f" for="paste-code">有人 send 咗任務代碼畀你？貼喺度</label>
-          <textarea id="paste-code" rows="3" placeholder="喺度貼上成段任務代碼"></textarea>
-          <div class="btn-stack">
-            <button class="btn btn-pink" id="open-mission" type="button"><span class="ic" data-icon="target"></span>開啟任務</button>
-          </div>
-          <p class="status-line" id="paste-status" role="status"></p>
-        </div>
         <div class="panel receive-empty" id="receive-empty">
           <span class="ic" data-icon="map-pin"></span>
-          <p>未有任務住。<br>貼上代碼，任務卡就會出現喺度。</p>
+          <p>未有任務住。<br>等對方 send 條任務連結畀你，撳入去任務卡就會出現喺度。</p>
         </div>
       </div>
       <div class="preview-col hidden" id="receive-col">
@@ -1050,6 +1040,50 @@
       });
   }
 
+  /* ---------- 短連結 ---------- */
+  /* 派任務嗰陣自動將長連結縮做 gtmeh-hk.vercel.app/s/XXXXXX。
+     短連結整唔到就留返長連結，唔會阻住派任務。 */
+  var SHORTEN_API = "https://gtmeh-hk.vercel.app/api/shorten";
+  var shortLinkForCode = "";
+  var shortLinkUrl = "";
+  var lastShareText = "";
+  var lastShareLink = "";
+  var shortenTimer = null;
+  function requestShortLink(code, longLink){
+    if (shortLinkForCode === code && shortLinkUrl) {
+      applyShortLink(code, shortLinkUrl);
+      return;
+    }
+    if (shortenTimer) clearTimeout(shortenTimer);
+    shortenTimer = setTimeout(function(){
+      if (!window.fetch || code !== currentCode) return;
+      fetch(SHORTEN_API, {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({url: longLink})})
+        .then(function(r){ return r.ok ? r.json() : null; })
+        .then(function(d){
+          if (d && d.short_url && code === currentCode) {
+            shortLinkForCode = code;
+            shortLinkUrl = d.short_url;
+            applyShortLink(code, d.short_url);
+          }
+        })
+        .catch(function(){ /* 整唔到短連結，留返長連結 */ });
+    }, 600);
+  }
+  function applyShortLink(code, shortUrl){
+    if (code !== currentCode) return;
+    currentShareLink = shortUrl;
+    $("mission-code").textContent = shortUrl;
+    $("mission-code").setAttribute("aria-label", "短連結");
+    $("share-label").textContent = "短連結";
+    if (lastShareText && lastShareLink) {
+      var newText = lastShareText.split(lastShareLink).join(shortUrl);
+      $("wa-share").href = "https://wa.me/?text=" + encodeURIComponent(newText);
+      lastShareText = newText;
+      lastShareLink = shortUrl;
+    }
+    $("share-hint").textContent = "對方撳短連結就會直接見到任務卡。";
+  }
+
   /* ---------- preview + share ---------- */
   function renderPreview(){
     var m = currentMission();
@@ -1061,32 +1095,34 @@
     var heartsCN = ["", "一", "二", "三"][m.hearts] || m.hearts;
     var rewardPhrase = m.customReward ? m.customReward : heartsCN + "粒心";
     var text;
+    var longLink;
     if (PUBLIC_LINK){
-      /* Share link = current page address (old hash removed) + '#' + code.
-         The hash carries the same code as before, so old codes still open. */
-      currentShareLink = location.origin + "/#" + code; /* 試用版：連結去返原本版，等對方唔使 key 都開到 */
+      /* Share link = current page address (old hash removed) + '#' + code. */
+      longLink = location.origin + "/#" + code; /* 試用版：連結去返原本版，等對方唔使 key 都開到 */
       $("share-label").textContent = "任務連結";
-      $("mission-code").textContent = currentShareLink;
-      $("mission-code").setAttribute("aria-label", "任務連結");
-      $("copy-link").classList.remove("hidden");
-      $("share-hint").textContent = "對方撳連結就會直接見到任務卡，唔使貼代碼。";
+      $("share-hint").textContent = "短連結整緊，整好會自動換成短連結，對方撳入去就見到任務卡。";
       text = m.from + "派咗個任務畀你：「" + m.title + "」" +
         (m.place ? "，地點：" + m.place : "") +
-        "，獎勵" + rewardPhrase + "。撳入去接任務：" + currentShareLink;
+        "，獎勵" + rewardPhrase + "。撳入去接任務：" + longLink;
     } else {
-      currentShareLink = "";
-      $("share-label").textContent = "任務代碼";
-      $("mission-code").textContent = code;
-      $("mission-code").setAttribute("aria-label", "任務代碼");
-      $("copy-link").classList.add("hidden");
-      $("share-hint").textContent = "而家係預覽模式，分享會用任務代碼；去公開版開啟，先會有撳入即玩嘅直接連結。對方開返呢頁，撳「我收到任務」，貼上代碼就見到任務卡。";
+      /* 預覽模式（喺 app 入面）都直接出正式網站嘅連結，唔再用代碼。 */
+      longLink = "https://gtmeh-hk.vercel.app/#" + code;
+      $("share-label").textContent = "任務連結";
+      $("share-hint").textContent = "而家係預覽模式，分享會用正式網站嘅短連結；對方撳入去就見到任務卡。";
       text = m.to + "，你有新任務！\n「" + m.title + "」" +
         (m.place ? "\n地點：" + m.place : "") +
         "\n完成獎勵：" + rewardPhrase + "——" + m.from + "會好感激你。\n\n" +
-        "開「GT乜 HK」，撳「我收到任務」，貼上呢個任務代碼：\n" + code;
+        "撳入去接任務：" + longLink;
     }
+    currentShareLink = longLink;
+    lastShareText = text;
+    lastShareLink = longLink;
+    $("mission-code").textContent = longLink;
+    $("mission-code").setAttribute("aria-label", "任務連結");
+    $("copy-link").classList.remove("hidden");
     $("wa-share").href = "https://wa.me/?text=" + encodeURIComponent(text);
     $("heart-hint").textContent = "完成任務，" + m.from + "會好感激你（獎勵：" + rewardPhrase + "）。";
+    requestShortLink(code, longLink);
   }
 
   /* ---------- pickers ---------- */
@@ -1252,12 +1288,9 @@
       received = decodeMission(code);
       missionStatus = "new";
       distanceText = "";
-      $("paste-status").textContent = "";
       renderReceive();
       return true;
     }catch(e){
-      $("paste-status").style.color = "var(--pink)";
-      $("paste-status").textContent = "呢個代碼好似唔完整，檢查吓有冇貼漏。";
       return false;
     }
   }
@@ -1315,15 +1348,8 @@
   $("copy-link").addEventListener("click", function(){
     if (currentShareLink) copyText(currentShareLink, "連結複製咗！貼畀佢，撳入去就接到任務。");
   });
-  $("copy-code").addEventListener("click", function(){
-    copyText(currentCode, "代碼複製咗！貼畀佢就得。");
-  });
   $("try-receive").addEventListener("click", function(){
-    $("paste-code").value = currentCode;
     if (openMission(currentCode)) switchTab("receive");
-  });
-  $("open-mission").addEventListener("click", function(){
-    openMission($("paste-code").value);
   });
 
   /* All 18 districts, grouped, plus outlying-island spots. Each chip flies
@@ -1425,7 +1451,6 @@
   }
   $("wa-share").addEventListener("click", countDispatch);
   $("copy-link").addEventListener("click", countDispatch);
-  $("copy-code").addEventListener("click", countDispatch);
   loadCounter();
 
   initMainMap();
@@ -1439,9 +1464,7 @@
     if (!location.hash || location.hash.indexOf("MISSION-") < 0) return;
     var fromHash = location.hash.slice(1);
     try{ fromHash = decodeURIComponent(fromHash); }catch(e){ /* use raw hash */ }
-    $("paste-code").value = fromHash;
-    openMission(fromHash);
-    switchTab("receive");
+    if (openMission(fromHash)) switchTab("receive");
   }
   window.addEventListener("hashchange", openFromHash);
   openFromHash();
