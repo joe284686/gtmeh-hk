@@ -152,6 +152,7 @@
   }
   .map-status{min-height:22px;margin:8px 0 0;font-size:14px;font-weight:700;color:var(--yellow)}
   .hkmap img.basemap{position:absolute;max-width:none;pointer-events:none}
+  .hkmap canvas.street-labels{position:absolute;left:0;top:0;z-index:2;pointer-events:none}
   .pin-marker{
     position:absolute;width:34px;height:34px;margin:-30px 0 0 -17px;padding:0;z-index:3;
     background:var(--yellow);border:3px solid #0a0e1a;border-radius:50% 50% 50% 4px;
@@ -660,17 +661,22 @@
   }
 
   /* A map is an overview image plus the detail tiles that intersect the
-     viewport, all positioned in world-pixel space. Tiles load on demand. */
-  function createLayers(el, pinHTML, extraHTML){
+     viewport, all positioned in world-pixel space. Tiles load on demand.
+     With withLabels, a canvas overlay is added for offline street names
+     (drawn by drawStreetLabels; the card map passes no flag, so it stays
+     label-free). */
+  function createLayers(el, pinHTML, extraHTML, withLabels){
     var tiles = DETAIL_MAPS.map(function(){
       return '<img class="basemap tile" alt="" draggable="false" style="display:none">';
     }).join("");
     el.innerHTML =
       '<img class="basemap overview" alt="香港地圖" draggable="false">' + tiles +
+      (withLabels ? '<canvas class="street-labels"></canvas>' : "") +
       pinHTML + (extraHTML || "") + MAP_ATTR;
     return {
       overview: el.querySelector("img.overview"),
       tiles: Array.prototype.slice.call(el.querySelectorAll("img.tile")),
+      labels: withLabels ? el.querySelector("canvas.street-labels") : null,
       pin: el.querySelector(".pin-marker")
     };
   }
@@ -682,7 +688,7 @@
     img.style.left = (W/2 - (cx - map.x0) * s) + "px";
     img.style.top = (H/2 - (cy - map.y0) * s) + "px";
   }
-  function layoutLayers(layers, W, H, cx, cy, s, pinX, pinY, useDetail){
+  function layoutLayers(layers, W, H, cx, cy, s, pinX, pinY, useDetail, zoom){
     if (useDetail){
       layers.overview.style.display = "none";
       var vx0 = cx - W/(2*s), vx1 = cx + W/(2*s);
@@ -701,9 +707,86 @@
     }
     layers.pin.style.left = clamp(W/2 + (pinX - cx) * s, 20, W - 20) + "px";
     layers.pin.style.top = clamp(H/2 + (pinY - cy) * s, 34, H - 8) + "px";
+    if (layers.labels) drawStreetLabels(layers, W, H, cx, cy, s, zoom || 0);
   }
 
-  var ZOOMS = [1, 2, 4, 7, 11, 16];
+  /* ---------- street name labels (offline OpenStreetMap data) ---------- */
+  /* Labels ship in assets/street-labels.json (built from OSM data, see
+     STREET_LABELS.md) and are drawn on a canvas in the same world-pixel
+     space as the tiles, so they track pans and zooms exactly. No label
+     data is fetched from outside at runtime. Labels are compact arrays:
+     [name, worldX, worldY, angleDeg, importance]. Importance: 1 motorway/
+     trunk, 2 primary, 3 secondary, 4 tertiary, 5 residential, 6 the rest.
+     They appear as you zoom in: major roads first, minor streets only
+     at the closest zoom. */
+  var STREET_LABELS = null; /* null = not loaded yet */
+  function loadStreetLabels(){
+    if (STREET_LABELS !== null) return;
+    STREET_LABELS = [];
+    fetch("assets/street-labels.json").then(function(r){ return r.json(); })
+      .then(function(d){
+        STREET_LABELS = (d && d.labels) || [];
+        STREET_LABELS.sort(function(a, b){ return a[4] - b[4]; });
+        layoutMainMap();
+      })
+      .catch(function(){ /* labels stay off; map still works */ });
+  }
+  /* max importance shown at each main-map zoom index (ZOOMS = [1,2,4,7,11,16,24,36]) */
+  var LABEL_MAX_IMP = [0, 1, 2, 3, 4, 6, 6, 6];
+  function drawStreetLabels(layers, W, H, cx, cy, s, zoom){
+    var cv = layers.labels;
+    if (!cv) return;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var pw = Math.round(W * dpr), ph = Math.round(H * dpr);
+    if (cv.width !== pw || cv.height !== ph){ cv.width = pw; cv.height = ph; }
+    cv.style.width = W + "px";
+    cv.style.height = H + "px";
+    var ctx = cv.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    if (!STREET_LABELS || !STREET_LABELS.length) return;
+    var maxImp = LABEL_MAX_IMP[zoom] || 0;
+    if (!maxImp) return;
+    var vx0 = cx - W / (2 * s) - 4, vx1 = cx + W / (2 * s) + 4;
+    var vy0 = cy - H / (2 * s) - 4, vy1 = cy + H / (2 * s) + 4;
+    var fontPx = zoom >= 6 ? 14 : zoom >= 4 ? 12 : 11;
+    ctx.font = "700 " + fontPx + "px system-ui, -apple-system, 'PingFang HK', 'Microsoft JhengHei', sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.lineJoin = "round";
+    var placed = [];
+    for (var k = 0; k < STREET_LABELS.length; k++){
+      var L = STREET_LABELS[k];
+      if (L[4] > maxImp) break; /* sorted by importance */
+      if (L[1] < vx0 || L[1] > vx1 || L[2] < vy0 || L[2] > vy1) continue;
+      var sx = W / 2 + (L[1] - cx) * s;
+      var sy = H / 2 + (L[2] - cy) * s;
+      var w = ctx.measureText(L[0]).width;
+      var h = fontPx;
+      var rad = L[3] * Math.PI / 180;
+      var cos = Math.abs(Math.cos(rad)), sin = Math.abs(Math.sin(rad));
+      var bw = w * cos + h * sin + 8, bh = w * sin + h * cos + 8;
+      var hit = false;
+      for (var j = 0; j < placed.length; j++){
+        var b = placed[j];
+        if (sx - bw / 2 < b.x2 && sx + bw / 2 > b.x1 &&
+            sy - bh / 2 < b.y2 && sy + bh / 2 > b.y1){ hit = true; break; }
+      }
+      if (hit) continue;
+      placed.push({x1: sx - bw / 2, y1: sy - bh / 2, x2: sx + bw / 2, y2: sy + bh / 2});
+      ctx.save();
+      ctx.translate(sx, sy);
+      ctx.rotate(rad);
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "rgba(6,20,40,0.9)";
+      ctx.strokeText(L[0], 0, 0);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillText(L[0], 0, 0);
+      ctx.restore();
+    }
+  }
+
+  var ZOOMS = [1, 2, 4, 7, 11, 16, 24, 36];
   var mainView = {zoom:0, cx:MAP_HK.cx, cy:MAP_HK.cy};
   var mainLayers = null, zoomInBtn = null, zoomOutBtn = null;
   function mainScale(W, H){ return Math.max(W / MAP_HK.w, H / MAP_HK.h) * ZOOMS[mainView.zoom]; }
@@ -727,7 +810,7 @@
     clampView();
     var pin = worldXY(state.lat, state.lng);
     layoutLayers(mainLayers, W, H, mainView.cx, mainView.cy,
-                 mainScale(W, H), pin.x, pin.y, mainView.zoom >= 2);
+                 mainScale(W, H), pin.x, pin.y, mainView.zoom >= 2, mainView.zoom);
     zoomInBtn.disabled = mainView.zoom >= ZOOMS.length - 1;
     zoomOutBtn.disabled = mainView.zoom <= 0;
   }
@@ -749,10 +832,11 @@
       '<div class="map-zoom">' +
         '<button type="button" id="zoom-in" aria-label="放大地圖">+</button>' +
         '<button type="button" id="zoom-out" aria-label="縮小地圖">&minus;</button>' +
-      "</div>");
+      "</div>", true);
+    loadStreetLabels();
     zoomInBtn = $("zoom-in"); zoomOutBtn = $("zoom-out");
     zoomInBtn.addEventListener("click", function(){
-      if (mainView.zoom < ZOOMS.length - 1) focusPin(mainView.zoom + 1, true);
+      if (mainView.zoom < ZOOMS.length - 1){ mainView.zoom++; layoutMainMap(); }
     });
     zoomOutBtn.addEventListener("click", function(){
       if (mainView.zoom > 0){ mainView.zoom--; layoutMainMap(); }
