@@ -217,6 +217,7 @@
     background:var(--yellow);color:#241a00;padding:5px 11px;border-radius:6px;transform:skewX(-8deg);
   }
   .card-hearts{display:flex;gap:4px}
+  .card-reward-text{font-size:13px;font-weight:800;color:var(--pink-soft);white-space:nowrap}
   .card-hearts svg{width:26px;height:26px;fill:none;stroke:#46578a;stroke-width:1.8}
   .card-hearts svg.on{fill:var(--pink);stroke:var(--pink);filter:drop-shadow(0 0 7px rgba(255,77,141,.75))}
   .card-icon{
@@ -368,6 +369,8 @@
           <h2 class="step"><span class="no">STEP 4</span>獎勵幾多粒心？</h2>
           <div class="hearts" id="heart-picker" role="group" aria-label="獎勵心心數量"></div>
           <p class="hint" id="heart-hint"></p>
+          <label class="f" for="custom-reward">或者自訂獎勵（填咗就用呢個，唔填就用心心）</label>
+          <input type="text" id="custom-reward" maxlength="30" placeholder="例如：請你飲凍檸茶" autocomplete="off">
         </div>
       </div>
 
@@ -419,7 +422,7 @@
     </div>
   </section>
 
-  <footer>GT乜 HK · 將日常小事變成值得完成嘅任務</footer>
+  <footer>GT乜 HK · 將日常小事變成值得完成嘅任務<br><a class="btn btn-ghost" href="https://ig.me/m/thisthisrice_joe" target="_blank" rel="noopener">聯絡</a></footer>
 </div>
 
 <script>
@@ -498,7 +501,7 @@
 
   var state = {
     from:"", to:"", title:"買餸", note:PRESETS[0].note, icon:"shopping-basket",
-    hearts:2, lat:22.2988, lng:114.1722, place:"尖沙咀", preset:0
+    hearts:2, customReward:"", lat:22.2988, lng:114.1722, place:"尖沙咀", preset:0
   };
   var received = null;      // mission opened in receive view
   var missionStatus = "new"; // new | accepted | done (this session only)
@@ -540,6 +543,7 @@
       title:String(m.title||"").slice(0,30), note:String(m.note||"").slice(0,140),
       icon:ICONS.indexOf(m.icon) >= 0 ? m.icon : "sparkles",
       hearts:Math.min(3, Math.max(1, parseInt(m.hearts,10) || 1)),
+      customReward:String(m.customReward||"").slice(0,30),
       lat:typeof m.lat === "number" ? m.lat : null,
       lng:typeof m.lng === "number" ? m.lng : null,
       place:String(m.place||"").slice(0,40)
@@ -551,7 +555,7 @@
       to:state.to.trim() || "阿強",
       title:state.title.trim() || "神秘任務",
       note:state.note.trim(),
-      icon:state.icon, hearts:state.hearts,
+      icon:state.icon, hearts:state.hearts, customReward:state.customReward.trim(),
       lat:Math.round(state.lat*1e6)/1e6, lng:Math.round(state.lng*1e6)/1e6,
       place:state.place.trim()
     };
@@ -572,7 +576,9 @@
     return '<article class="card">' +
       '<div class="card-inner">' +
         '<div class="card-top"><span class="new-mission">NEW MISSION · 新任務</span>' +
-        '<span class="card-hearts" aria-label="獎勵 ' + m.hearts + ' 粒心">' + heartsRow(m.hearts) + "</span></div>" +
+        (m.customReward
+          ? '<span class="card-reward-text" aria-label="獎勵 ' + esc(m.customReward) + '">獎勵：' + esc(m.customReward) + "</span>"
+          : '<span class="card-hearts" aria-label="獎勵 ' + m.hearts + ' 粒心">' + heartsRow(m.hearts) + "</span>") + "</div>" +
         '<div class="card-icon">' + icon(m.icon) + '</div>' +
         "<h2>" + esc(m.title) + "</h2>" +
         (m.note ? '<p class="note">' + esc(m.note) + "</p>" : "") +
@@ -583,7 +589,9 @@
       "</div>" +
       (m.lat != null ? '<div class="card-map" id="' + mapId + '"></div>' : "") +
       '<div class="card-foot">' + HEART + "<span>" + esc(m.from) + "會好感激你</span>" +
-      '<span class="reward">REWARD ×' + m.hearts + "</span></div>" +
+      (m.customReward
+        ? '<span class="reward">REWARD：' + esc(m.customReward) + "</span>"
+        : '<span class="reward">REWARD ×' + m.hearts + "</span>") + "</div>" +
     "</article>";
   }
 
@@ -972,6 +980,7 @@
     var code = encodeMission(m);
     currentCode = code;
     var heartsCN = ["", "一", "二", "三"][m.hearts] || m.hearts;
+    var rewardPhrase = m.customReward ? m.customReward : heartsCN + "粒心";
     var text;
     if (PUBLIC_LINK){
       /* Share link = current page address (old hash removed) + '#' + code.
@@ -984,7 +993,7 @@
       $("share-hint").textContent = "對方撳連結就會直接見到任務卡，唔使貼代碼。";
       text = m.from + "派咗個任務畀你：「" + m.title + "」" +
         (m.place ? "，地點：" + m.place : "") +
-        "，獎勵" + heartsCN + "粒心。撳入去接任務：" + currentShareLink;
+        "，獎勵" + rewardPhrase + "。撳入去接任務：" + currentShareLink;
     } else {
       currentShareLink = "";
       $("share-label").textContent = "任務代碼";
@@ -994,11 +1003,11 @@
       $("share-hint").textContent = "而家係預覽模式，分享會用任務代碼；去公開版開啟，先會有撳入即玩嘅直接連結。對方開返呢頁，撳「我收到任務」，貼上代碼就見到任務卡。";
       text = m.to + "，你有新任務！\n「" + m.title + "」" +
         (m.place ? "\n地點：" + m.place : "") +
-        "\n完成獎勵：" + heartsCN + " 粒心——" + m.from + "會好感激你。\n\n" +
+        "\n完成獎勵：" + rewardPhrase + "——" + m.from + "會好感激你。\n\n" +
         "開「GT乜 HK」，撳「我收到任務」，貼上呢個任務代碼：\n" + code;
     }
     $("wa-share").href = "https://wa.me/?text=" + encodeURIComponent(text);
-    $("heart-hint").textContent = "完成任務，" + m.from + "會好感激你（" + m.hearts + " 粒心）。";
+    $("heart-hint").textContent = "完成任務，" + m.from + "會好感激你（獎勵：" + rewardPhrase + "）。";
   }
 
   /* ---------- pickers ---------- */
@@ -1110,7 +1119,7 @@
     } else {
       box.innerHTML =
         '<div class="accepted-banner done-banner"><span class="ic" data-icon="trophy"></span><span>任務完成！' +
-        esc(received.from) + '會好感激你，獎勵 ' + received.hearts + ' 粒心到手。</span></div>' +
+        esc(received.from) + '會好感激你，獎勵 ' + (received.customReward || received.hearts + ' 粒心') + '到手。</span></div>' +
         navBtn +
         '<button class="btn btn-pink" id="again-btn" type="button"><span class="ic" data-icon="send"></span>派返個任務畀佢</button>';
     }
@@ -1203,6 +1212,7 @@
   bind("title", "title", function(){ state.preset = -1; syncPickers(); });
   bind("note", "note");
   bind("place-name", "place");
+  bind("custom-reward", "customReward");
   $("search-btn").addEventListener("click", searchPlace);
   $("place-search").addEventListener("keydown", function(e){
     if (e.key === "Enter"){ e.preventDefault(); searchPlace(); }
