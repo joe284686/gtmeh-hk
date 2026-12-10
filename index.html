@@ -115,14 +115,6 @@
   .preset[aria-pressed="true"] svg{color:var(--yellow)}
   .custom-fields{margin-top:14px;display:grid;gap:12px}
 
-  .icons{display:flex;flex-wrap:wrap;gap:9px}
-  .icon-btn{
-    width:48px;height:48px;border-radius:13px;border:1.5px solid var(--line);background:var(--panel2);
-    display:grid;place-items:center;color:var(--muted);
-  }
-  .icon-btn svg{width:23px;height:23px}
-  .icon-btn[aria-pressed="true"]{border-color:var(--pink);color:var(--pink);background:rgba(255,77,141,.12)}
-
   .hearts{display:flex;gap:10px;align-items:center}
   .heart-btn{
     width:56px;height:56px;border-radius:15px;border:1.5px solid var(--line);background:var(--panel2);
@@ -356,10 +348,6 @@
             <div>
               <label class="f" for="note">備註（講清楚要買咩、幾點前之類）</label>
               <textarea id="note" rows="2" maxlength="140" placeholder="例如：買半斤菜心、一磚豆腐，唔該晒！"></textarea>
-            </div>
-            <div>
-              <label class="f">任務圖示</label>
-              <div class="icons" id="icon-picker" role="group" aria-label="任務圖示"></div>
             </div>
           </div>
         </div>
@@ -1084,20 +1072,6 @@
       box.appendChild(b);
     });
   }
-  function buildIcons(){
-    var box = $("icon-picker");
-    ICONS.forEach(function(name){
-      var b = document.createElement("button");
-      b.type = "button"; b.className = "icon-btn"; b.dataset.icon = name;
-      b.setAttribute("aria-label", "圖示 " + name);
-      b.setAttribute("aria-pressed", name === state.icon ? "true" : "false");
-      b.innerHTML = icon(name);
-      b.addEventListener("click", function(){
-        state.icon = name; syncPickers(); renderPreview();
-      });
-      box.appendChild(b);
-    });
-  }
   function buildHearts(){
     var box = $("heart-picker");
     for (var i=1;i<=3;i++){
@@ -1121,9 +1095,6 @@
   function syncPickers(){
     Array.prototype.forEach.call($("presets").children, function(b, i){
       b.setAttribute("aria-pressed", i === state.preset ? "true" : "false");
-    });
-    Array.prototype.forEach.call($("icon-picker").children, function(b){
-      b.setAttribute("aria-pressed", b.dataset.icon === state.icon ? "true" : "false");
     });
     Array.prototype.forEach.call($("heart-picker").querySelectorAll(".heart-btn"), function(b){
       var n = parseInt(b.dataset.hearts, 10);
@@ -1255,7 +1226,7 @@
   $("title").value = state.title;
   $("note").value = state.note;
   $("place-name").value = state.place;
-  buildPresets(); buildIcons(); buildHearts(); syncPickers();
+  buildPresets(); buildHearts(); syncPickers();
   bind("from-name", "from");
   bind("to-name", "to");
   bind("title", "title", function(){ state.preset = -1; syncPickers(); });
