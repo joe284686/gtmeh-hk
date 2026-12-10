@@ -4,13 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<link rel="icon" href="data:,">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="assets/gtmeh-hk-logo.png">
+<link rel="apple-touch-icon" href="assets/gtmeh-hk-logo.png">
 <title>GT乜 HK — 派個任務畀佢</title>
 <meta name="description" content="模仿 GTA 6 任務系統嘅香港版小遊戲，兩餸Joe寫嘅。揀任務、地圖落 pin、獎勵心心，派家務任務畀另一半。唔使開戶，唔使下載。">
 <meta property="og:title" content="GT乜 HK — 派個任務畀佢">
 <meta property="og:description" content="家務變任務：買餸、攞外賣、買奶茶，獎勵三粒心。廣東話介面，撳入去就玩得。">
 <meta property="og:type" content="website">
+<meta property="og:url" content="https://gtmeh-hk.vercel.app/">
 <meta property="og:locale" content="zh_HK">
+<meta property="og:image" content="https://gtmeh-hk.vercel.app/assets/gtmeh-hk-logo.png">
+<meta property="og:image:width" content="1600">
+<meta property="og:image:height" content="1600">
+<meta property="og:image:alt" content="GT乜 HK logo">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="GT乜 HK — 派個任務畀佢">
+<meta name="twitter:description" content="家務變任務：買餸、攞外賣、買奶茶，獎勵三粒心。廣東話介面，撳入去就玩得。">
+<meta name="twitter:image" content="https://gtmeh-hk.vercel.app/assets/gtmeh-hk-logo.png">
 <style>
   :root{
     --bg:#0a0e1a; --bg2:#0e1424; --panel:#141c30; --panel2:#1a2440;
@@ -54,6 +65,8 @@
   .hero h1 .hl{color:var(--pink)}
   .hero p{margin:0;color:var(--muted);font-size:16px;line-height:1.65;max-width:34em}
   .hero p b{color:var(--ink)}
+  .hero .logo{display:block;width:132px;height:132px;border-radius:28px;box-shadow:0 12px 30px rgba(0,0,0,.35);margin-bottom:14px}
+  @media (max-width:420px){.hero .logo{width:112px;height:112px;border-radius:24px}}
 
   /* ---------- tabs ---------- */
   .tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:6px;margin:8px 0 20px}
@@ -212,6 +225,8 @@
   }
   .card-inner{position:relative;padding:20px 20px 0}
   .card-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .card-brand{display:flex;align-items:center;gap:9px}
+  .card-logo{width:30px;height:30px;border-radius:8px;flex:none}
   .new-mission{
     font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:700;letter-spacing:.16em;font-size:12px;
     background:var(--yellow);color:#241a00;padding:5px 11px;border-radius:6px;transform:skewX(-8deg);
@@ -299,6 +314,7 @@
 <div class="wrap">
 
   <header class="hero">
+    <img class="logo" src="assets/gtmeh-hk-logo.png" alt="GT乜 HK logo" width="1600" height="1600">
     <span class="tag">GT乜 HK · NEW MISSION</span>
     <h1>派個任務<span class="hl">畀佢</span>，<br>家務即刻變遊戲。</h1>
     <p>揀任務、喺地圖落 pin、定好獎勵心心，生成一張任務卡 send 畀另一半、屋企人或者朋友。<b>唔使開戶，唔使下載。</b></p>
@@ -575,7 +591,7 @@
     }
     return '<article class="card">' +
       '<div class="card-inner">' +
-        '<div class="card-top"><span class="new-mission">NEW MISSION · 新任務</span>' +
+        '<div class="card-top"><span class="card-brand"><img class="card-logo" src="assets/gtmeh-hk-logo.png" alt="GT乜 HK"><span class="new-mission">NEW MISSION · 新任務</span></span>' +
         (m.customReward
           ? '<span class="card-reward-text" aria-label="獎勵 ' + esc(m.customReward) + '">獎勵：' + esc(m.customReward) + "</span>"
           : '<span class="card-hearts" aria-label="獎勵 ' + m.hearts + ' 粒心">' + heartsRow(m.hearts) + "</span>") + "</div>" +
