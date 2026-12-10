@@ -755,8 +755,8 @@
       })
       .catch(function(){ /* labels stay off; map still works */ });
   }
-  /* max importance shown at each main-map zoom index (ZOOMS = [1,2,4,7,11,16,24,36]) */
-  var LABEL_MAX_IMP = [0, 1, 2, 3, 4, 6, 6, 6];
+  /* max importance shown at each main-map zoom index (ZOOMS = [1,2,4,7,11,16,24,36,54,81]) */
+  var LABEL_MAX_IMP = [0, 1, 2, 3, 4, 6, 6, 6, 6, 6];
   function drawStreetLabels(layers, W, H, cx, cy, s, zoom){
     var cv = layers.labels;
     if (!cv) return;
@@ -810,7 +810,7 @@
     }
   }
 
-  var ZOOMS = [1, 2, 4, 7, 11, 16, 24, 36];
+  var ZOOMS = [1, 2, 4, 7, 11, 16, 24, 36, 54, 81];
   var mainView = {zoom:0, cx:MAP_HK.cx, cy:MAP_HK.cy};
   var mainLayers = null, zoomInBtn = null, zoomOutBtn = null;
   function mainScale(W, H){ return Math.max(W / MAP_HK.w, H / MAP_HK.h) * ZOOMS[mainView.zoom]; }
